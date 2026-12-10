@@ -13,6 +13,7 @@ class Invitation < ApplicationRecord
   validates :email_address, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :name, presence: true
   validate :inviter_has_authority, :invitee_can_be_invited, on: :create
+  validate :icon_scope_only_for_guardians
 
   scope :pending, -> { where(accepted_at: nil).where(expires_at: Time.current..) }
 
@@ -91,6 +92,12 @@ class Invitation < ApplicationRecord
       errors.add(:parish, "must be chosen when invited by a guardian") if parish.nil?
       errors.add(:icon, "can only be granted by an administrator") if icon.present?
     end
+  end
+
+  # Icon stewardship only means something for guardians (see
+  # User#effective_icon_stewardships), so don't hand it to other roles.
+  def icon_scope_only_for_guardians
+    errors.add(:icon, "can only be granted to guardians") if icon.present? && !guardian?
   end
 
   def invitee_can_be_invited

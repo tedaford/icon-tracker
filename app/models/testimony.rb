@@ -23,7 +23,7 @@ class Testimony < ApplicationRecord
   def self.moderatable_by(user)
     return all if user.admin?
     parish_visits = Visit.where(parish_id: user.parish_memberships.select(:parish_id)).select(:id)
-    where(icon_id: user.icon_stewardships.select(:icon_id)).or(where(visit_id: parish_visits))
+    where(icon_id: user.effective_icon_stewardships.select(:icon_id)).or(where(visit_id: parish_visits))
   end
 
   def review!(status:, reviewer:)

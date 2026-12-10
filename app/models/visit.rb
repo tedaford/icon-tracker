@@ -23,7 +23,7 @@ class Visit < ApplicationRecord
   # Mirrors User#can_manage_visit?.
   def self.manageable_by(user)
     return all if user.admin?
-    where(icon_id: user.icon_stewardships.select(:icon_id))
+    where(icon_id: user.effective_icon_stewardships.select(:icon_id))
       .or(where(parish_id: user.parish_memberships.select(:parish_id)))
   end
 

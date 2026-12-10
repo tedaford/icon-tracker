@@ -92,4 +92,18 @@ class UserTest < ActiveSupport::TestCase
     assert_nil admin.password_digest
     assert_not admin.otp_enabled?
   end
+
+  test "demoting a guardian removes icon authority even if the stewardship remains" do
+    guardian = users(:guardian)
+    assert guardian.can_manage_icon?(icons(:pokrov))
+    assert_includes Visit.manageable_by(guardian), visits(:past)
+
+    guardian.update!(role: "priest", auth_exception: false, auth_exception_reason: nil)
+
+    assert guardian.icon_stewardships.exists?, "stewardship row is kept"
+    assert_not guardian.can_manage_icon?(icons(:pokrov))
+    assert_empty Icon.manageable_by(guardian)
+    assert_not_includes Visit.manageable_by(guardian), visits(:past)
+    assert_not_includes Testimony.moderatable_by(guardian), testimonies(:approved)
+  end
 end

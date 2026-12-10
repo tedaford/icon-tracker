@@ -148,7 +148,16 @@ class User < ApplicationRecord
     update!(auth_exception: false, auth_exception_reason: nil, auth_exception_granted_by: nil)
   end
 
-  def can_manage_icon?(icon) = admin? || stewarded_icons.include?(icon)
+  # Icon stewardships only confer authority while the user is a guardian, so
+  # demoting a guardian immediately removes their icon-level rights even if
+  # the stewardship rows remain.
+  def effective_icon_stewardships
+    guardian? ? icon_stewardships : icon_stewardships.none
+  end
+
+  def can_manage_icon?(icon)
+    admin? || (guardian? && stewarded_icons.include?(icon))
+  end
 
   def can_manage_visit?(visit)
     can_manage_icon?(visit.icon) || parishes.include?(visit.parish)

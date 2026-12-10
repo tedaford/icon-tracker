@@ -24,7 +24,7 @@ class Icon < ApplicationRecord
   # guardians, none for anyone else.
   def self.manageable_by(user)
     return all if user.admin?
-    where(id: user.icon_stewardships.select(:icon_id))
+    where(id: user.effective_icon_stewardships.select(:icon_id))
   end
 
   def to_param = slug

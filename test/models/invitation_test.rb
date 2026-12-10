@@ -39,4 +39,21 @@ class InvitationTest < ActiveSupport::TestCase
     assert_not invitation.valid?
     assert invitation.errors[:email_address].any?
   end
+
+  test "only guardian invitations may carry an icon scope" do
+    invitation = Invitation.new(name: "P", email_address: "p@example.org", role: "priest",
+      icon: icons(:pokrov), invited_by: users(:admin))
+    assert_not invitation.valid?
+    assert invitation.errors[:icon].any?
+
+    invitation.role = "guardian"
+    assert invitation.valid?, invitation.errors.full_messages.to_sentence
+  end
+
+  test "testimony contact and TOTP codes are filtered from logs" do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    filtered = filter.filter("testimony" => { "contact" => "me@example.org" }, "code" => "123456")
+    assert_equal "[FILTERED]", filtered["testimony"]["contact"]
+    assert_equal "[FILTERED]", filtered["code"]
+  end
 end
