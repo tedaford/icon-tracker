@@ -1,0 +1,69 @@
+<%# locals: (icon:) %>
+<%# The URL uses the slug stored in the database so that a rejected slug edit still posts to the right record. %>
+<%= form_with model: [ :manage, icon ], url: (icon.persisted? ? manage_icon_path(icon.slug_in_database) : manage_icons_path) do |form| %>
+  <%= render "manage/shared/errors", record: icon %>
+
+  <div class="field">
+    <%= form.label :name %>
+    <%= form.text_field :name, required: true %>
+  </div>
+
+  <div class="field">
+    <%= form.label :slug %>
+    <%= form.text_field :slug, required: true, pattern: "[a-z0-9]+(-[a-z0-9]+)*", aria: { describedby: "icon_slug_hint" } %>
+    <span class="hint" id="icon_slug_hint">Used in web addresses, e.g. <code>pokrov</code>. Lowercase letters, digits and hyphens.</span>
+  </div>
+
+  <div class="field">
+    <%= form.label :summary %>
+    <%= form.text_area :summary, rows: 3 %>
+  </div>
+
+  <div class="field">
+    <%= form.label :history %>
+    <%= form.text_area :history, rows: 10 %>
+  </div>
+
+  <div class="field">
+    <%= form.label :feast_days, "Feast days" %>
+    <%= form.text_field :feast_days %>
+  </div>
+
+  <div class="field">
+    <%= form.label :public_contact, "Public contact" %>
+    <%= form.text_field :public_contact, aria: { describedby: "icon_public_contact_hint" } %>
+    <span class="hint" id="icon_public_contact_hint">Shown on the public icon page.</span>
+  </div>
+
+  <div class="field">
+    <%= form.label :published do %>
+      <%= form.check_box :published %>
+      Published (visible to the public)
+    <% end %>
+  </div>
+
+  <%# Only a stored image is shown: a rejected upload is not saved. %>
+  <% stored_image = icon.persisted? && icon.attachment_changes["image"].nil? && icon.image.attached? %>
+  <div class="field">
+    <%= form.label :image %>
+    <% if stored_image %>
+      <%= image_tag icon.image, alt: "Current image of #{icon.name_in_database}", class: "manage-thumb" %>
+    <% end %>
+    <%= form.file_field :image, accept: Icon::IMAGE_CONTENT_TYPES.join(","), aria: { describedby: "icon_image_hint" } %>
+    <span class="hint" id="icon_image_hint">JPEG, PNG or WebP, smaller than 5 MB.</span>
+  </div>
+
+  <% if stored_image %>
+    <div class="field">
+      <%= label_tag "remove_image" do %>
+        <%= check_box_tag "remove_image", "1", false %>
+        Remove the current image
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="actions">
+    <%= form.submit %>
+    <%= link_to "Cancel", manage_icons_path, class: "button button--secondary" %>
+  </div>
+<% end %>
