@@ -1,0 +1,55 @@
+name: Add an icon
+description: Request that a traveling icon be added to the tracker.
+title: "Add icon: "
+labels: ["icon-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to ask for a traveling icon to be added.
+
+        **This issue is public.** Do not post personal email addresses, phone numbers, or other private contact information. Give a role (for example "rector of the custodian parish") and a public website instead.
+  - type: input
+    id: name
+    attributes:
+      label: Icon name
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description and tradition
+      description: Short description of the icon, its history, and the jurisdiction or tradition it belongs to.
+    validations:
+      required: true
+  - type: input
+    id: custodian
+    attributes:
+      label: Custodian parish or monastery
+    validations:
+      required: true
+  - type: input
+    id: contact_role
+    attributes:
+      label: Contact role
+      description: A role, not a personal email address or phone number.
+      placeholder: e.g. Rector of the custodian parish
+    validations:
+      required: true
+  - type: textarea
+    id: links
+    attributes:
+      label: Website and source links
+      description: Public pages about the icon or its schedule.
+  - type: textarea
+    id: visits
+    attributes:
+      label: Upcoming visits (if known)
+      description: Only include visits that have already been publicly announced.
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Confirmation
+      options:
+        - label: I have permission to share this information, or it is already public.
+          required: true
