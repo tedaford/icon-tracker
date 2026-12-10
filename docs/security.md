@@ -196,6 +196,9 @@ it cannot match, to the US Census Geocoder (see
   correct every result.
 - Geocoding is off unless `GEOCODER_USER_AGENT` or `APP_HOST` is set, so
   development and tests make no outbound requests.
+- Admins can stop all geocoding instantly at `/admin/settings` (for example
+  if a provider asks us to pause or returns bad data); `GEOCODING_DISABLED`
+  forces it off at the server level.
 
 ## Spam and abuse
 

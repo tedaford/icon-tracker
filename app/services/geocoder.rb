@@ -103,7 +103,15 @@ class Geocoder
       nil
   end
 
-  def self.enabled? = user_agent.present?
+  # Geocoding runs only when all of these hold:
+  # - a User-Agent is available (GEOCODER_USER_AGENT or APP_HOST),
+  # - the server-level kill switch GEOCODING_DISABLED is not set,
+  # - an admin has not turned it off at /admin/settings.
+  def self.enabled?
+    user_agent.present? && !disabled_by_environment? && SiteSetting.current.geocoding_enabled?
+  end
+
+  def self.disabled_by_environment? = ActiveModel::Type::Boolean.new.cast(ENV["GEOCODING_DISABLED"].presence) == true
 
   def initialize(user_agent: self.class.user_agent, http_client: self.class.http_client,
                  throttle: self.class.throttle, cache: Rails.cache)

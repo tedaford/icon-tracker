@@ -120,6 +120,7 @@ value.
 | `SMTP_PORT` | yes | SMTP port, usually `587` (STARTTLS is used when offered). |
 | `TURNSTILE_SITE_KEY` | no | Cloudflare Turnstile site key. Leave unset to disable Turnstile. |
 | `GEOCODER_USER_AGENT` | no | User-Agent sent to the geocoding services (OpenStreetMap Nominatim, US Census Geocoder). Default: `IconTracker/1.0 (+https://<APP_HOST>)`. Set it to identify a fork differently, e.g. `MyIconSite/1.0 (+https://icons.example.org)`. Never put a personal email here. |
+| `GEOCODING_DISABLED` | no | `true` forces automatic geocoding off server-wide, overriding the admin switch. For emergencies prefer the switch at `/admin/settings`, which needs no redeploy. |
 
 The image owner (`KAMAL_REGISTRY_USERNAME`) is not a variable: the workflow
 takes the repository owner, lowercased.

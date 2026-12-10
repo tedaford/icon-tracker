@@ -20,6 +20,27 @@ class GeocodeParishJobTest < ActiveJob::TestCase
     end
   end
 
+  test "nothing is queued or looked up while an admin has turned geocoding off" do
+    SiteSetting.current.update!(geocoding_enabled: false, geocoding_disabled_reason: "Provider asked us to pause")
+    with_fake_geocoder do |http|
+      assert_no_enqueued_jobs { Parish.create!(PARISH) }
+      GeocodeParishJob.perform_now(parishes(:st_nicholas), force: true)
+      assert_empty http.requests
+    end
+  end
+
+  test "GEOCODING_DISABLED forces geocoding off regardless of the admin switch" do
+    with_fake_geocoder do |http|
+      with_env("GEOCODING_DISABLED" => "true") do
+        assert_not Geocoder.enabled?
+        assert_no_enqueued_jobs { Parish.create!(PARISH) }
+        GeocodeParishJob.perform_now(parishes(:st_nicholas), force: true)
+        assert_empty http.requests
+      end
+      with_env("GEOCODING_DISABLED" => "false") { assert Geocoder.enabled? }
+    end
+  end
+
   test "only address changes queue a lookup" do
     parish = Parish.create!(PARISH)
     with_fake_geocoder do

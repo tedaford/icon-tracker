@@ -33,6 +33,7 @@ VARIABLES=(
   "SMTP_PORT|SMTP server port|587"
   "TURNSTILE_SITE_KEY|Optional. Cloudflare Turnstile site key (leave unset to disable)|0x0000000000000000000000"
   "GEOCODER_USER_AGENT|Optional. User-Agent for geocoding requests, no personal email (default: IconTracker/1.0 (+https://APP_HOST))|MyIconSite/1.0 (+https://icons.example.org)"
+  "GEOCODING_DISABLED|Optional. Set to true to force automatic geocoding off server-wide (normally use the admin switch at /admin/settings)|false"
 )
 
 # name|description|how to produce the value (placeholder command)

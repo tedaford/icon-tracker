@@ -385,7 +385,14 @@ parish, single lookups only, no autocomplete. Results are OpenStreetMap data
 
 Geocoding is off when no User-Agent can be built (no `GEOCODER_USER_AGENT`
 and no `APP_HOST`), which is the default in development and tests; the form
-then says so and editors type coordinates.
+then says so and editors type coordinates. It can also be switched off:
+
+- **At runtime by an admin** at `/admin/settings` (the `SiteSetting` row,
+  with a required reason, audited by PaperTrail). This is the emergency
+  switch: it takes effect immediately, with no redeploy. Queued jobs check it
+  again before making a request.
+- **On the server** with `GEOCODING_DISABLED=true`, which overrides the admin
+  switch (`Geocoder.disabled_by_environment?`).
 
 `GeocodeParishJob` is queued after commit when a parish is created, its
 address/city/region/country changes, a manual flag is cleared, or the editor
