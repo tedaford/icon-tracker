@@ -1,0 +1,33 @@
+<% content_for :title, "Visits · Manage" %>
+
+<%= render "manage/shared/nav" %>
+
+<header class="page-header">
+  <div>
+    <h1>Visits</h1>
+    <% unless Current.user.privileged? %>
+      <p class="muted">Visits hosted by your parishes.</p>
+    <% end %>
+  </div>
+  <% if Current.user.privileged? %>
+    <%= link_to "New visit", new_manage_visit_path, class: "button" %>
+  <% end %>
+</header>
+
+<section aria-labelledby="upcoming-visits">
+  <h2 id="upcoming-visits" class="section-title">Upcoming and current</h2>
+  <% if @upcoming_visits.any? %>
+    <%= render "table", visits: @upcoming_visits, caption: "Upcoming and current visits, soonest first" %>
+  <% else %>
+    <p class="muted">No upcoming visits.</p>
+  <% end %>
+</section>
+
+<section class="section" aria-labelledby="past-visits">
+  <h2 id="past-visits" class="section-title">Past</h2>
+  <% if @past_visits.any? %>
+    <%= render "table", visits: @past_visits, caption: "Past visits, most recent first" %>
+  <% else %>
+    <p class="muted">No past visits.</p>
+  <% end %>
+</section>
