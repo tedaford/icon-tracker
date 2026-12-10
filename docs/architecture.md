@@ -1,0 +1,378 @@
+# Architecture
+
+Icon Tracker is a conventional, server-rendered Rails 8.1 app. There is no
+JavaScript build step (importmap, Turbo, Stimulus) and no external service
+besides an SMTP server and, optionally, Cloudflare Turnstile. Everything is
+stored in SQLite.
+
+## Stack
+
+| Concern            | Choice |
+|--------------------|--------|
+| Web                | Rails 8.1, Puma behind Thruster, kamal-proxy in front in production |
+| Front end          | ERB views, Turbo, Stimulus via importmap, Propshaft, plain CSS |
+| Database           | SQLite (`storage/*.sqlite3`) |
+| Jobs, cache, cable | Solid Queue, Solid Cache, Solid Cable, each in its own SQLite database in production |
+| Files              | Active Storage on local disk (`storage/`), image variants with libvips |
+| Passkeys           | `webauthn` gem plus `app/javascript/controllers/passkey_controller.js` |
+| TOTP               | `rotp`, QR codes with `rqrcode` |
+| Audit trail        | `paper_trail` (`versions` table) |
+| Deploy             | Docker image, Kamal 2, GitHub Actions, GHCR |
+
+## Domain model
+
+Tables are defined in `db/schema.rb` (migrations in `db/migrate/`).
+
+### `users`
+
+Everyone who can sign in. There are no public accounts.
+
+- `role`: `admin`, `guardian` or `priest` (`User::ROLES`). This is the global
+  role. Authority over particular icons and parishes lives in the two join
+  tables below.
+- `webauthn_id`: a random WebAuthn user handle, so the database id is never
+  given to authenticators.
+- `password_digest`, `otp_secret` (encrypted with Active Record encryption),
+  `otp_enabled_at`, `otp_last_used_at`: the password + TOTP fallback. Null
+  until the user enrolls. `otp_last_used_at` stores the time step of the last
+  accepted code so a code can never be used twice.
+- `auth_exception`, `auth_exception_reason`, `auth_exception_granted_by_id`:
+  the admin-granted exception that lets an admin or guardian use the fallback
+  instead of a mandatory passkey. A reason is required.
+- `invited_by_id`, `disabled_at`.
+
+### `sessions`
+
+Server-side login sessions (`Session`). The browser holds only a signed,
+HTTP-only `session_id` cookie. Each row records the IP address and user agent.
+Sessions expire 30 days after creation (`Authentication::SESSION_TTL`), and a
+session whose user is disabled is destroyed when next used.
+
+### `passkey_credentials`
+
+One row per registered passkey: the credential id (`external_id`), the COSE
+public key, the signature counter, a user-chosen nickname and `last_used_at`.
+
+### `icons`
+
+The traveling icons: `slug` (used in URLs), `name`, `summary`, `history`,
+`feast_days`, `public_contact` (for visit requests; never the guardian's travel
+details) and `published`. Unpublished icons are invisible to the public. An
+optional image is attached with Active Storage (JPEG, PNG or WebP, under
+5 MB, with `card` and `display` variants).
+
+### `parishes`
+
+Host parishes: name, jurisdiction, address, city, region, country, optional
+coordinates and website. Parishes are shared reference data, maintained by
+admins and guardians.
+
+### `icon_stewardships`
+
+Links a user to an icon they steward. This is what gives a guardian authority
+over an icon and all of its visits. Created when an admin's invitation names
+an icon.
+
+### `parish_memberships`
+
+Links a user to a parish. This is what gives a priest authority over the
+visits that parish hosts. Created when an invitation names a parish.
+
+### `visits`
+
+One stay of an icon at a parish: `starts_on`, `ends_on`, `status`
+(`tentative`, `confirmed`, `cancelled`), `schedule` and `notes` (plain text),
+and `details_public_at`, the time from which the public may see the parish and
+schedule (see [the privacy rule](#the-visit-privacy-rule)).
+
+### `testimonies`
+
+Accounts submitted by the public about an icon, optionally tied to one of its
+visits (validated to be a visit of the same icon). `body`, optional
+`display_name` (shown publicly), optional `contact` (private, for moderators
+only), `consent_to_publish` (must be accepted on create), `status` (`pending`,
+`approved`, `rejected`), `reviewed_by_id`, `reviewed_at`.
+
+### `invitations`
+
+The only way an account is created or recovered. `email_address`, `name`,
+`role`, optional `icon_id` (grants a stewardship) and `parish_id` (grants a
+membership), `invited_by_id` (required), `token_digest` (SHA-256 of the token;
+the raw token exists only in the email), `expires_at` (7 days,
+`Invitation::TTL`), `accepted_at`.
+
+### `versions`
+
+PaperTrail's audit log. `whodunnit` is the acting user's id, set by
+`ApplicationController#user_for_paper_trail`. These models are versioned:
+`User` (skipping `password_digest`, `otp_secret`, `otp_last_used_at`),
+`Icon`, `Parish`, `IconStewardship`, `ParishMembership`, `Visit`, `Testimony`
+and `Invitation` (skipping `token_digest`). `Session` and `PasskeyCredential`
+are not versioned.
+
+`config/initializers/paper_trail.rb` widens the YAML safe-load list so
+versions with dates, times and decimals can be read back.
+
+### Other tables
+
+Active Storage's three tables, and in production the separate cache, queue and
+cable databases (`db/cache_schema.rb`, `db/queue_schema.rb`,
+`db/cable_schema.rb`).
+
+## Roles and authorization
+
+| Action | Admin | Guardian | Priest |
+|--------|-------|----------|--------|
+| Create, delete icons | yes | no | no |
+| Edit icons | all | stewarded | no |
+| Create, edit, delete parishes | yes | yes (all parishes) | no |
+| Create visits | any icon | stewarded icons | no |
+| Edit a visit's dates, status, schedule, notes, `details_public_at` | all | visits of stewarded icons | visits at their parishes |
+| Move a visit to another icon or parish, delete a visit | all | visits of stewarded icons | no |
+| Moderate testimonies | all | about stewarded icons | tied to visits at their parishes |
+| Preview an unpublished icon's HTML page | all | stewarded | no (see note) |
+| Send invitations | any role, any scope | priests only, parish required, no icon | no |
+| See and revoke pending invitations | all | their own | no |
+| Manage users, grant auth exceptions, disable accounts | yes (not their own account) | no | no |
+
+Note: stewardships and memberships are checked independently of the role. A
+user with an icon stewardship gets the icon-level rights above whatever their
+role is (see [Known gaps in security.md](security.md#known-gaps-and-todos)).
+
+### Where it is enforced
+
+- **Sign-in and setup gates**: `app/controllers/concerns/authentication.rb`.
+  Every controller requires a session unless it calls
+  `allow_unauthenticated_access`. Signed-in users who have no usable
+  credential yet are redirected to `/account/setup` (`require_account_setup`)
+  unless the controller calls `allow_incomplete_account_setup`.
+- **Model scopes** decide which records a user may touch:
+  - `Icon.manageable_by(user)`: all for admins, stewarded icons otherwise.
+  - `Parish.manageable_by(user)`: all for admins and guardians, none for
+    priests.
+  - `Visit.manageable_by(user)`: all for admins; visits of stewarded icons or
+    at member parishes otherwise. Mirrors `User#can_manage_visit?`.
+  - `Testimony.moderatable_by(user)`: all for admins; testimonies about
+    stewarded icons or tied to visits at member parishes otherwise.
+  - `Invitation.visible_to(user)` and `Invitation.assignable_roles_for(user)`.
+  - `User#can_manage_icon?` and `User#can_manage_visit?` for single-record
+    checks.
+- **`/manage` controllers** (`app/controllers/manage/`) load every record
+  through these scopes, so out-of-scope records raise `RecordNotFound` and
+  return **404, not 403**. `Manage::BaseController` provides `not_found!`,
+  `require_admin!` and `require_privileged!`, which also answer 404. The
+  management area therefore never confirms that a record exists.
+- **Field-level rules for visits** are in `Manage::VisitsController`: users
+  who cannot manage the visit's icon may change only `SCHEDULE_ATTRIBUTES`;
+  `icon_id` and `parish_id` (`PLACEMENT_ATTRIBUTES`) and deletion need
+  `can_manage_icon?`. A new or moved visit's icon must be in
+  `Icon.manageable_by`.
+- **Invitation limits** are enforced twice: in
+  `InvitationsController#invitation_params` (guardians are forced to `priest`
+  with no icon) and in `Invitation` validations (`inviter_has_authority`,
+  `invitee_can_be_invited`). The inviter's authority is checked again when
+  the invitation is accepted.
+- **Whole-area role gates** answer **403**: `Admin::BaseController#require_admin`
+  for `/admin/*`, and `InvitationsController#require_inviter` for
+  `/invitations`. Individual pending invitations outside a guardian's scope
+  are 404 (`Invitation.visible_to(...).find`).
+- **Self-protection**: `Admin::BaseController#forbid_self_change` stops an
+  admin from changing their own role, exception or disabled state.
+
+## Request areas
+
+`config/routes.rb` is split into two marked blocks: "Authentication &
+accounts" and "Public, embed & management".
+
+### Public site
+
+- `GET /` and `GET /icons` (`IconsController#index`): published icons.
+- `GET /icons/:slug` (`IconsController#show`): one icon with upcoming visits,
+  up to 50 past visits, approved testimonies, the testimony form and the embed
+  snippets. Unpublished icons are 404, except that users who can manage the
+  icon see an HTML draft preview.
+- `POST /icons/:slug/testimonies` (`TestimoniesController#create`): HTML form
+  only (other formats get 406). Rate limited to 5 per 10 minutes per IP, with
+  a honeypot field (`website`) that pretends success, the consent checkbox,
+  and Turnstile when configured (`TurnstileVerification`). Every testimony is
+  saved as `pending`. A referenced visit must be publicly listed.
+- `GET /up`: health check for kamal-proxy.
+
+### Embed
+
+- `GET /embed/icons/:slug` (`EmbedsController#show`): up to 12 upcoming
+  visits in the `embed` layout. This controller is the only one that allows
+  framing: it sets `frame-ancestors *` and removes `X-Frame-Options`. It
+  starts no session.
+- `public/embed/v1.js`: the optional auto-height helper. See
+  [embedding.md](embedding.md).
+
+### JSON
+
+- `GET /icons.json` and `GET /icons/:slug.json`, built by
+  `app/serializers/icon_serializer.rb` and `visit_serializer.rb`.
+- `CrossOriginReads` adds `Access-Control-Allow-Origin: *` to JSON GET
+  responses only. Unpublished icons are 404 in JSON even for managers.
+
+### Management (`/manage`)
+
+- `/manage` dashboard, `/manage/icons`, `/manage/parishes`, `/manage/visits`,
+  `/manage/testimonies` (with `approve` and `reject` member actions).
+- Edit pages for icons and visits show their last 10 versions from the audit
+  trail.
+- There is no pagination.
+
+### Sign-in and account
+
+- `GET /session/new`: the sign-in page.
+- `POST /session/passkey/options` and `POST /session/passkey`
+  (`Sessions::PasskeysController`): passkey sign-in, usernameless or after
+  entering an email address.
+- `POST /session` (`SessionsController#create`) then `GET/POST /session/totp`
+  (`Sessions::TotpsController`): the password + TOTP fallback.
+- `DELETE /session`: sign out.
+- `/account/setup`: where users without a usable credential are sent.
+- `/account/security`: passkeys (add, rename, remove) and the fallback.
+- `/account/passkeys` (+ `/options`), `/account/password` (enroll, replace,
+  remove the password + TOTP fallback).
+
+### Invitations
+
+- `/invitations` (index, new, create, destroy): for admins and guardians.
+- `GET/POST /invitations/accept`: accepting. The token arrives as
+  `?token=...`, is moved into the encrypted Rails session at once, and the
+  browser is redirected to the bare URL.
+
+### Admin (`/admin`)
+
+- `/admin/users` and `/admin/users/:id`: the user list and a user's page,
+  with the role selector, the auth exception switch
+  (`/admin/users/:id/auth_exception`), disable/enable
+  (`/admin/users/:id/disablement`), and the last 50 versions of the user's
+  record and of changes the user made.
+
+## Authentication flows
+
+Passkey sign-in (`Sessions::PasskeysController`):
+
+1. The browser asks for options. With an email address, the options list that
+   account's credential ids; an unknown email gets a stable decoy id derived
+   from `secret_key_base`, so the response does not reveal which accounts
+   exist. User verification is required.
+2. The browser runs `navigator.credentials.get()` and posts the assertion.
+3. The server checks the challenge from the session, finds the credential,
+   rejects disabled users, checks that a returned user handle matches the
+   credential's owner, verifies the signature and counter, records the use and
+   starts a session.
+
+Password + TOTP (`SessionsController`, `Sessions::TotpsController`):
+
+1. The email and password are checked with a constant-cost bcrypt lookup
+   (`User.authenticate_with_password`). Only users for whom
+   `password_login_allowed?` is true (enabled, fallback allowed, password and
+   TOTP both enrolled) move on; everyone else gets the same generic error.
+2. The pending user id is kept in the Rails session for 5 minutes. The TOTP
+   step accepts a 6-digit code within 15 seconds of drift, never a code at or
+   before the last one used, and is rate limited per IP and per user.
+
+Policy (`User`): `passkey_required?` is true for admins and guardians without
+an auth exception, and `fallback_login_allowed?` is its opposite.
+`account_setup_required?` is true until the user holds a credential they are
+allowed to use. A privileged user cannot remove their last passkey.
+
+Sessions (`Authentication`): `start_new_session_for` resets the Rails session
+first (against session fixation) and sets a signed `session_id` cookie that is
+HTTP-only, `SameSite=Lax` and `Secure` in production. The Rails session cookie
+itself (`_icon_tracker_session`, `config/initializers/session_store.rb`) holds
+only short-lived ceremony state.
+
+## The visit privacy rule
+
+The rule: before a visit's `details_public_at`, the public, the embed and the
+JSON show only its dates, status and city/region/country. Cancelled visits are
+not shown publicly at all. A blank `details_public_at` means the details are
+public immediately. Times are stored and entered in UTC (`Time.zone`), which
+the visit form says next to the field.
+
+Where it is implemented:
+
+- `Visit#details_public?(now)`: true when `details_public_at` is blank or has
+  passed.
+- `Visit.publicly_listed`: excludes cancelled visits. Every public query
+  starts from it.
+- `Visit#public_label` and `Parish#location_label`: the dates plus city,
+  region and country, safe to show in any state.
+- `app/views/icons/_visit.html.erb`: the HTML page, branching on
+  `details_public?`.
+- `app/views/embeds/show.html.erb`: the same branch in the embed.
+- `app/serializers/visit_serializer.rb`: JSON includes `parish`, `schedule`
+  and `notes` only when `details_public?`.
+- `app/views/testimonies/_form.html.erb`: the visit picker lists only
+  publicly listed visits that have begun, labelled with `public_label`.
+
+Related public-data rules: testimonies are public only when `approved`
+(`Testimony.publicly_visible`), and only `display_name`, `body` and the date
+are ever rendered or serialized, never `contact`.
+
+Tests: `test/integration/public_icons_test.rb`,
+`test/integration/embed_test.rb`, `test/models/visit_test.rb`,
+`test/models/visibility_scopes_test.rb`.
+
+The app has no live location tracking: a visit's place is its host parish,
+entered by hand, and nothing records where an icon or its guardian is between
+visits.
+
+## Background jobs and mail
+
+- **Solid Queue** runs inside Puma in production (`SOLID_QUEUE_IN_PUMA` in
+  `config/deploy.yml`, `plugin :solid_queue` in `config/puma.rb`), using the
+  `queue` database. `config/queue.yml` has one dispatcher and one worker
+  process with 3 threads.
+- **Jobs**: there are no custom job classes. The jobs are invitation emails
+  (`InvitationMailer#invite` sent with `deliver_later`) and Active Storage's
+  own analysis, variant and purge jobs. `config/recurring.yml` clears finished
+  Solid Queue jobs every hour in production.
+- **Mail**: SMTP configured from `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`
+  and `SMTP_PASSWORD` (`config/environments/production.rb`), with STARTTLS.
+  The From address is `MAIL_FROM` (`ApplicationMailer`). Delivery errors raise
+  inside the job, so a failed send shows up as a failed Solid Queue job. The
+  invitation email is the only email the app sends.
+- **Development** uses Rails' default in-process job adapter and has no mail
+  delivery set up (delivery errors are ignored). To get an invitation link
+  locally, create the invitation in the console; see the README.
+- **Rate limits** (`rate_limit` in controllers) count in `Rails.cache`: Solid
+  Cache in production, a memory store in development, a null store in tests.
+
+## Security headers
+
+- `config/initializers/content_security_policy.rb`: a strict CSP
+  (`default-src 'self'`, no `unsafe-inline` or `unsafe-eval`, a fresh random
+  nonce per request for scripts and styles, `frame-ancestors 'none'`,
+  `X-Frame-Options: DENY`). The Turnstile origin is added only when
+  `TURNSTILE_SITE_KEY` is set. Static files in `public/` are served with
+  `Access-Control-Allow-Origin: *` so `v1.js` can be loaded with SRI.
+- `config/initializers/filter_parameter_logging.rb`: parameters filtered from
+  logs.
+- Production forces HTTPS and sends HSTS (`config.force_ssl`); only `/up` is
+  exempt from the HTTP-to-HTTPS redirect.
+
+## Main files to read
+
+| File | Why |
+|------|-----|
+| `config/routes.rb` | Every URL, in two marked blocks |
+| `app/models/user.rb` | Roles, passkey policy, fallback login, TOTP, credential reset |
+| `app/models/visit.rb` | Privacy rule helpers and the `manageable_by` scope |
+| `app/models/invitation.rb` | Who may invite whom, token handling, `accept!` |
+| `app/models/icon.rb`, `parish.rb`, `testimony.rb` | The other scopes |
+| `app/controllers/concerns/authentication.rb` | Sessions and the sign-in and setup gates |
+| `app/controllers/sessions/passkeys_controller.rb` | Passkey sign-in |
+| `app/controllers/manage/base_controller.rb` | The 404 authorization pattern |
+| `app/controllers/manage/visits_controller.rb` | Field-level authorization |
+| `app/controllers/embeds_controller.rb` | The one framable page |
+| `app/serializers/visit_serializer.rb` | Privacy rule in JSON |
+| `config/initializers/content_security_policy.rb` | CSP, framing, CORS for static files |
+| `app/javascript/controllers/passkey_controller.js` | Browser side of the WebAuthn ceremonies |
+| `public/embed/v1.js` | The auto-height helper (immutable) |
+| `test/test_helpers/session_test_helper.rb` | How tests sign in and run real ceremonies |
+| `config/deploy.yml`, `.kamal/secrets`, `.github/workflows/` | Deployment |
