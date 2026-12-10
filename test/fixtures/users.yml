@@ -1,0 +1,38 @@
+<% password_digest = BCrypt::Password.create("correct horse battery staple") %>
+
+# Admin: must use a passkey (no exception).
+admin:
+  email_address: admin@example.org
+  name: Admin Person
+  role: admin
+  webauthn_id: admin-webauthn-handle
+
+# Icon guardian with an admin-granted exception (password + TOTP allowed).
+guardian:
+  email_address: guardian@example.org
+  name: Nectarios
+  title: Reader
+  role: guardian
+  webauthn_id: guardian-webauthn-handle
+  password_digest: <%= password_digest %>
+  auth_exception: true
+  auth_exception_reason: Cannot use a passkey-capable device while travelling
+  auth_exception_granted_by: admin
+
+# Parish priest using the password + TOTP fallback.
+priest:
+  email_address: priest@example.org
+  name: John
+  title: Fr.
+  role: priest
+  webauthn_id: priest-webauthn-handle
+  password_digest: <%= password_digest %>
+
+# A priest from a different parish, for authorization tests.
+other_priest:
+  email_address: other@example.org
+  name: Peter
+  title: Fr.
+  role: priest
+  webauthn_id: other-priest-webauthn-handle
+  password_digest: <%= password_digest %>

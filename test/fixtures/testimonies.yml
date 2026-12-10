@@ -1,0 +1,17 @@
+approved:
+  icon: pokrov
+  visit: past
+  body: A placeholder approved testimony.
+  display_name: A parishioner
+  consent_to_publish: true
+  status: approved
+  reviewed_by: other_priest
+  reviewed_at: <%= 50.days.ago %>
+
+pending:
+  icon: pokrov
+  visit: upcoming
+  body: A placeholder pending testimony.
+  contact: private@example.org
+  consent_to_publish: true
+  status: pending

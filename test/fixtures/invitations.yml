@@ -1,0 +1,9 @@
+<% token = "test-invitation-token" %>
+pending_priest:
+  email_address: newpriest@example.org
+  name: New Priest
+  role: priest
+  parish: st_nicholas
+  invited_by: guardian
+  token_digest: <%= OpenSSL::Digest::SHA256.hexdigest(token) %>
+  expires_at: <%= 3.days.from_now %>

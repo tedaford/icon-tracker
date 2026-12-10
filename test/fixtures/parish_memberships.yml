@@ -1,0 +1,7 @@
+priest_st_nicholas:
+  user: priest
+  parish: st_nicholas
+
+other_priest_holy_trinity:
+  user: other_priest
+  parish: holy_trinity

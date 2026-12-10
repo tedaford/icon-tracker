@@ -1,0 +1,22 @@
+upcoming:
+  icon: pokrov
+  parish: st_nicholas
+  starts_on: <%= 10.days.from_now.to_date %>
+  ends_on: <%= 12.days.from_now.to_date %>
+  status: confirmed
+  schedule: "Saturday 6pm Vigil; Sunday 9am Divine Liturgy, Akathist after"
+
+details_hidden:
+  icon: pokrov
+  parish: holy_trinity
+  starts_on: <%= 40.days.from_now.to_date %>
+  ends_on: <%= 41.days.from_now.to_date %>
+  status: tentative
+  details_public_at: <%= 33.days.from_now %>
+
+past:
+  icon: pokrov
+  parish: holy_trinity
+  starts_on: <%= 60.days.ago.to_date %>
+  ends_on: <%= 59.days.ago.to_date %>
+  status: confirmed

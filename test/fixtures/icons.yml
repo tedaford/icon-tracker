@@ -1,0 +1,10 @@
+pokrov:
+  slug: pokrov
+  name: Pokrov Icon of the Theotokos
+  summary: Placeholder summary for tests.
+  published: true
+
+iveron:
+  slug: iveron
+  name: Iveron Icon of the Theotokos
+  published: false

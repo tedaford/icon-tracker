@@ -1,0 +1,13 @@
+st_nicholas:
+  name: St. Nicholas Orthodox Church
+  address: 1 Church Street
+  city: Springfield
+  region: FL
+  country: US
+
+holy_trinity:
+  name: Holy Trinity Cathedral
+  address: 2 Cathedral Avenue
+  city: Riverton
+  region: NY
+  country: US

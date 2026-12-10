@@ -35,5 +35,18 @@ module IconTracker
     #
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
+
+    # Active Record Encryption (used for TOTP secrets). Production reads the
+    # keys from the environment (Kamal secrets); development and test use
+    # fixed, non-secret keys so contributors need no credentials.
+    if Rails.env.local?
+      config.active_record.encryption.primary_key = "dev-test-only-primary-key-not-secret"
+      config.active_record.encryption.deterministic_key = "dev-test-only-deterministic-key-not-secret"
+      config.active_record.encryption.key_derivation_salt = "dev-test-only-key-derivation-salt"
+    else
+      config.active_record.encryption.primary_key = ENV["ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY"]
+      config.active_record.encryption.deterministic_key = ENV["ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY"]
+      config.active_record.encryption.key_derivation_salt = ENV["ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT"]
+    end
   end
 end
