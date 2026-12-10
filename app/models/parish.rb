@@ -8,6 +8,14 @@ class Parish < ApplicationRecord
   validates :name, :city, :country, presence: true
   validate :website_is_http_url
 
+  scope :alphabetical, -> { order(:name) }
+
+  # Parish records are shared reference data maintained by admins and
+  # guardians. Priests do not manage parish records.
+  def self.manageable_by(user)
+    user.privileged? ? all : none
+  end
+
   def location_label = [ city, region, country ].compact_blank.join(", ")
 
   private

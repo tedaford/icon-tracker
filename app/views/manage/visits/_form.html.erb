@@ -1,0 +1,72 @@
+<%# locals: (visit:) %>
+<% placement_editable = visit.new_record? || can_place_visit? %>
+<%= form_with model: [ :manage, visit ] do |form| %>
+  <%= render "manage/shared/errors", record: visit %>
+
+  <% if placement_editable %>
+    <div class="field">
+      <%= form.label :icon_id, "Icon" %>
+      <%= form.collection_select :icon_id, @icons, :id, :name, { prompt: "Choose an icon" }, { required: true } %>
+    </div>
+
+    <div class="field">
+      <%= form.label :parish_id, "Host parish" %>
+      <%= form.collection_select :parish_id, @parishes, :id, :name, { prompt: "Choose a parish" },
+            { required: true, aria: { describedby: "visit_parish_hint" } } %>
+      <span class="hint" id="visit_parish_hint">
+        Missing a parish? <%= link_to "Add it first", new_manage_parish_path %>.
+      </span>
+    </div>
+  <% else %>
+    <dl class="card">
+      <dt>Icon</dt>
+      <dd><%= visit.icon.name %></dd>
+      <dt>Host parish</dt>
+      <dd><%= visit.parish.name %> <span class="muted">(<%= visit.parish.location_label %>)</span></dd>
+    </dl>
+    <p class="hint">Only the icon's guardian or an administrator can move a visit to another icon or parish.</p>
+  <% end %>
+
+  <div class="field">
+    <%= form.label :starts_on, "First day" %>
+    <%= form.date_field :starts_on, required: true %>
+  </div>
+
+  <div class="field">
+    <%= form.label :ends_on, "Last day" %>
+    <%= form.date_field :ends_on, required: true %>
+  </div>
+
+  <div class="field">
+    <%= form.label :status %>
+    <%= form.select :status, Visit::STATUSES.map { |status| [ status.humanize, status ] }, {},
+          { aria: { describedby: "visit_status_hint" } } %>
+    <span class="hint" id="visit_status_hint">Cancelled visits are not listed publicly.</span>
+  </div>
+
+  <div class="field">
+    <%= form.label :schedule, "Service schedule" %>
+    <%= form.text_area :schedule, rows: 6, aria: { describedby: "visit_schedule_hint" } %>
+    <span class="hint" id="visit_schedule_hint">Services and times during the visit. Plain text.</span>
+  </div>
+
+  <div class="field">
+    <%= form.label :notes %>
+    <%= form.text_area :notes, rows: 4, aria: { describedby: "visit-notes-hint" } %>
+    <span class="hint" id="visit-notes-hint">Shown publicly together with the schedule once the details are public. Plain text.</span>
+  </div>
+
+  <div class="field">
+    <%= form.label :details_public_at, "Publish details at" %>
+    <%= form.datetime_field :details_public_at, aria: { describedby: "visit_details_public_at_hint" } %>
+    <span class="hint" id="visit_details_public_at_hint">
+      Until this time the public sees only the dates and city/region. Leave blank to publish details immediately.
+      Times are in <%= Time.zone.name %>.
+    </span>
+  </div>
+
+  <div class="actions">
+    <%= form.submit %>
+    <%= link_to "Cancel", manage_visits_path, class: "button button--secondary" %>
+  </div>
+<% end %>

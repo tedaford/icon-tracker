@@ -1,0 +1,77 @@
+/* Minimal stylesheet for the framed embed (layouts/embed). Kept separate
+   from application.css so host pages load as little as possible. */
+
+:root {
+  --paper: #fffdf9;
+  --ink: #26211d;
+  --ink-soft: #5b534c;
+  --rule: #e4ddd1;
+  --accent: #8a1c2b;
+  --gold: #a8843a;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { margin: 0; }
+
+body.embed {
+  padding: 0.9rem 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+  border-top: 3px solid var(--accent);
+}
+
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid #1d5fbf; outline-offset: 2px; }
+
+p { margin: 0 0 0.25rem; }
+
+.embed-header { margin-bottom: 0.6rem; }
+.embed-header h1 {
+  margin: 0;
+  font: 600 1.2rem/1.25 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+.embed-header h1 a { color: var(--ink); text-decoration: none; }
+.embed-header h1 a:hover { color: var(--accent); text-decoration: underline; }
+.embed-header p {
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.embed-visits { list-style: none; margin: 0; padding: 0; }
+.embed-visits li {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--rule);
+}
+.embed-visits__dates {
+  font-weight: 600;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: 1.02rem;
+}
+.embed-visits__schedule { font-size: 0.93rem; color: var(--ink-soft); }
+.embed-muted { color: var(--ink-soft); font-size: 0.93rem; }
+
+.badge {
+  display: inline-block;
+  margin-left: 0.25rem;
+  padding: 0 0.45rem;
+  font: 600 0.72rem/1.6 system-ui, sans-serif;
+  border-radius: 999px;
+  border: 1px solid var(--rule);
+  vertical-align: middle;
+}
+.badge--confirmed { background: #e8f3ea; border-color: #b9d8bf; color: #2f6b3d; }
+.badge--tentative { background: #fbf1dc; border-color: #e9d3a4; color: #8a5a00; }
+
+.embed-footer {
+  margin-top: 0.5rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.93rem;
+}

@@ -1,0 +1,60 @@
+<%# locals: (parish:) %>
+<%= form_with model: [ :manage, parish ] do |form| %>
+  <%= render "manage/shared/errors", record: parish %>
+
+  <div class="field">
+    <%= form.label :name %>
+    <%= form.text_field :name, required: true %>
+  </div>
+
+  <div class="field">
+    <%= form.label :jurisdiction %>
+    <%= form.text_field :jurisdiction, aria: { describedby: "parish_jurisdiction_hint" } %>
+    <span class="hint" id="parish_jurisdiction_hint">E.g. OCA, ROCOR, Antiochian, Greek Orthodox Archdiocese.</span>
+  </div>
+
+  <fieldset>
+    <legend>Location</legend>
+
+    <div class="field">
+      <%= form.label :address %>
+      <%= form.text_field :address, autocomplete: "street-address" %>
+    </div>
+
+    <div class="field">
+      <%= form.label :city %>
+      <%= form.text_field :city, required: true, autocomplete: "address-level2" %>
+    </div>
+
+    <div class="field">
+      <%= form.label :region, "State / region" %>
+      <%= form.text_field :region, autocomplete: "address-level1" %>
+    </div>
+
+    <div class="field">
+      <%= form.label :country %>
+      <%= form.text_field :country, required: true, autocomplete: "country", aria: { describedby: "parish_country_hint" } %>
+      <span class="hint" id="parish_country_hint">Two-letter country code, e.g. US.</span>
+    </div>
+
+    <div class="field">
+      <%= form.label :latitude %>
+      <%= form.number_field :latitude, step: "any", min: -90, max: 90 %>
+    </div>
+
+    <div class="field">
+      <%= form.label :longitude %>
+      <%= form.number_field :longitude, step: "any", min: -180, max: 180 %>
+    </div>
+  </fieldset>
+
+  <div class="field">
+    <%= form.label :website %>
+    <%= form.url_field :website, placeholder: "https://" %>
+  </div>
+
+  <div class="actions">
+    <%= form.submit %>
+    <%= link_to "Cancel", manage_parishes_path, class: "button button--secondary" %>
+  </div>
+<% end %>

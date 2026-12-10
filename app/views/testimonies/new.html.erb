@@ -1,0 +1,10 @@
+<% content_for :title, "Share a testimony · #{@icon.name}" %>
+
+<header class="page-header">
+  <div>
+    <p class="eyebrow"><%= link_to @icon.name, icon_path(@icon) %></p>
+    <h1>Share a testimony</h1>
+  </div>
+</header>
+
+<%= render "testimonies/form", icon: @icon, testimony: @testimony %>

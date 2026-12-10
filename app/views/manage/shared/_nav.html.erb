@@ -1,0 +1,11 @@
+<nav class="manage-nav" aria-label="Management">
+  <ul>
+    <li><%= manage_nav_link "Dashboard", manage_root_path, "dashboard" %></li>
+    <% if Current.user.privileged? %>
+      <li><%= manage_nav_link "Icons", manage_icons_path, "icons" %></li>
+      <li><%= manage_nav_link "Parishes", manage_parishes_path, "parishes" %></li>
+    <% end %>
+    <li><%= manage_nav_link "Visits", manage_visits_path, "visits" %></li>
+    <li><%= manage_nav_link "Testimonies", manage_testimonies_path, "testimonies" %></li>
+  </ul>
+</nav>

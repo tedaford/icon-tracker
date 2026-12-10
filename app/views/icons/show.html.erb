@@ -1,0 +1,101 @@
+<% content_for :title, @icon.name %>
+<% content_for :description, @icon.summary.to_s.truncate(200) if @icon.summary.present? %>
+<% content_for :head do %>
+  <link rel="alternate" type="application/json" href="<%= icon_path(@icon, format: :json) %>">
+<% end %>
+
+<% unless @icon.published? %>
+  <p class="callout" role="status">
+    <strong>Draft preview.</strong> This icon is not published; only its managers can see this page.
+  </p>
+<% end %>
+
+<article>
+  <div class="icon-hero">
+    <% if @icon.image.attached? %>
+      <figure class="icon-hero__figure">
+        <%= icon_image_tag(@icon, variant: :display, class: "icon-hero__image") %>
+      </figure>
+    <% end %>
+
+    <div>
+      <p class="eyebrow">Traveling icon</p>
+      <h1><%= @icon.name %></h1>
+
+      <% if @icon.summary.present? %>
+        <div class="icon-hero__summary"><%= plain_text(@icon.summary) %></div>
+      <% end %>
+
+      <dl>
+        <% if @icon.feast_days.present? %>
+          <dt>Feast days</dt>
+          <dd><%= @icon.feast_days %></dd>
+        <% end %>
+        <% if @icon.public_contact.present? %>
+          <dt>Contact</dt>
+          <dd><%= @icon.public_contact %></dd>
+        <% end %>
+        <% if (next_visit = @upcoming_visits.first) %>
+          <dt>Next visit</dt>
+          <dd><%= next_visit.public_label %></dd>
+        <% end %>
+      </dl>
+    </div>
+  </div>
+
+  <section class="section" aria-labelledby="upcoming-heading">
+    <h2 id="upcoming-heading" class="section-title">Upcoming visits</h2>
+    <% if @upcoming_visits.any? %>
+      <ul class="visit-list">
+        <%= render partial: "icons/visit", collection: @upcoming_visits, as: :visit %>
+      </ul>
+    <% else %>
+      <p class="muted">No upcoming visits have been announced yet.</p>
+    <% end %>
+  </section>
+
+  <% if @icon.history.present? %>
+    <section class="section" aria-labelledby="history-heading">
+      <h2 id="history-heading" class="section-title">History</h2>
+      <%= plain_text(@icon.history) %>
+    </section>
+  <% end %>
+
+  <% if @past_visits.any? %>
+    <section class="section" aria-labelledby="past-heading">
+      <h2 id="past-heading" class="section-title">Past visits</h2>
+      <ul class="visit-list">
+        <%= render partial: "icons/visit", collection: @past_visits, as: :visit %>
+      </ul>
+    </section>
+  <% end %>
+
+  <section class="section" aria-labelledby="testimonies-heading">
+    <h2 id="testimonies-heading" class="section-title">Testimonies</h2>
+    <% if @testimonies.any? %>
+      <% @testimonies.each do |testimony| %>
+        <figure class="testimony">
+          <blockquote><%= plain_text(testimony.body) %></blockquote>
+          <figcaption>
+            — <%= testimony.public_attribution %>,
+            <time datetime="<%= testimony.created_at.to_date.iso8601 %>"><%= testimony.created_at.strftime("%B %Y") %></time>
+          </figcaption>
+        </figure>
+      <% end %>
+    <% else %>
+      <p class="muted">No testimonies have been published yet.</p>
+    <% end %>
+  </section>
+
+  <% if @icon.published? %>
+    <section class="section" aria-labelledby="share-heading">
+      <h2 id="share-heading" class="section-title">Share a testimony</h2>
+      <%= render "testimonies/form", icon: @icon, testimony: @testimony %>
+    </section>
+
+    <section class="section embed-snippet" aria-labelledby="embed-heading">
+      <h2 id="embed-heading" class="section-title">Embed this</h2>
+      <%= render "icons/embed_snippets", icon: @icon %>
+    </section>
+  <% end %>
+</article>

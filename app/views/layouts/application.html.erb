@@ -1,29 +1,69 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
-    <title><%= content_for(:title) || "Icon Tracker" %></title>
+    <title><%= [ content_for(:title), "Icon Tracker" ].compact_blank.join(" · ") %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="application-name" content="Icon Tracker">
-    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="description" content="<%= content_for(:description).presence || "Schedules of visits of traveling wonderworking Orthodox icons." %>">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
     <%= yield :head %>
 
-    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
-    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
-
     <link rel="icon" href="/icon.png" type="image/png">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icon.png">
 
-    <%# Includes all stylesheet files in app/assets/stylesheets %>
-    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>
 
   <body>
-    <%= yield %>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="site-title" href="<%= root_path %>">
+          <svg class="site-title__mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+            <circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M16 6v20M9 12h14M11 20.5l10-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>Icon Tracker</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Main">
+          <ul>
+            <li><%= link_to "Icons", root_path, aria: { current: (current_page?(root_path) ? "page" : nil) } %></li>
+            <% if authenticated? %>
+              <li><%= link_to "Manage", manage_root_path, aria: { current: (request.path.start_with?("/manage") ? "page" : nil) } %></li>
+              <li class="user-name"><%= Current.user.display_name %></li>
+              <li><%= button_to "Sign out", session_path, method: :delete, class: "button--link" %></li>
+            <% else %>
+              <li><%= link_to "Sign in", new_session_path %></li>
+            <% end %>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <% flash.each do |type, message| %>
+        <% next unless type.to_s.in?(%w[notice alert]) && message.is_a?(String) %>
+        <div class="flash flash--<%= type %>" role="<%= type.to_s == "alert" ? "alert" : "status" %>"><%= message %></div>
+      <% end %>
+
+      <%= yield %>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <p>
+          Icon Tracker is free software under the GNU AGPL, version 3 or later.
+          <% if ENV["SOURCE_CODE_URL"].present? %>
+            <%= link_to "Source code", ENV["SOURCE_CODE_URL"] %>
+          <% end %>
+        </p>
+      </div>
+    </footer>
   </body>
 </html>
