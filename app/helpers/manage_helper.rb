@@ -12,6 +12,25 @@ module ManageHelper
     icon.published? ? status_badge(:published) : status_badge(:draft)
   end
 
+  GEOCODING_BADGES = {
+    "pending" => [ "Looking up", "pending" ],
+    "found" => [ "Found", "confirmed" ],
+    "partial" => [ "Partly found", "tentative" ],
+    "not_found" => [ "Not found", "rejected" ],
+    "failed" => [ "Lookup failed", "rejected" ]
+  }.freeze
+
+  # Where a parish's map points came from, for /manage/parishes.
+  def geocoding_badge(parish)
+    label, style =
+      if parish.location_manual? && parish.city_location_manual? then [ "Set by hand", "confirmed" ]
+      elsif (badge = GEOCODING_BADGES[parish.geocoding_status]) then badge
+      elsif parish.coordinates? || parish.city_coordinates? then [ "Set", "confirmed" ]
+      else [ "Not set", "draft" ]
+      end
+    tag.span(label, class: "badge badge--#{style}")
+  end
+
   # Display names of the users who made the given versions, keyed by the
   # whodunnit string, looked up in one query.
   def version_authors(versions)
