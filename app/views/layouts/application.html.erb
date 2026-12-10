@@ -36,7 +36,13 @@
             <li><%= link_to "Icons", root_path, aria: { current: (current_page?(root_path) ? "page" : nil) } %></li>
             <% if authenticated? %>
               <li><%= link_to "Manage", manage_root_path, aria: { current: (request.path.start_with?("/manage") ? "page" : nil) } %></li>
-              <li class="user-name"><%= Current.user.display_name %></li>
+              <% if Current.user.privileged? %>
+                <li><%= link_to "Invitations", invitations_path, aria: { current: (request.path.start_with?("/invitations") ? "page" : nil) } %></li>
+              <% end %>
+              <% if Current.user.admin? %>
+                <li><%= link_to "Users", admin_users_path, aria: { current: (request.path.start_with?("/admin") ? "page" : nil) } %></li>
+              <% end %>
+              <li class="user-name"><%= link_to Current.user.display_name, account_security_path, title: "Account security" %></li>
               <li><%= button_to "Sign out", session_path, method: :delete, class: "button--link" %></li>
             <% else %>
               <li><%= link_to "Sign in", new_session_path %></li>
