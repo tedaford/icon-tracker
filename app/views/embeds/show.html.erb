@@ -5,10 +5,14 @@
   <p>Upcoming visits</p>
 </header>
 
+<% if @map_stops.present? %>
+  <%= render "icons/map", stops: @map_stops, compact: true %>
+<% end %>
+
 <% if @visits.any? %>
   <ol class="embed-visits">
     <% @visits.each do |visit| %>
-      <li>
+      <li id="<%= dom_id(visit) %>">
         <p class="embed-visits__dates">
           <%= visit.date_range_label %>
           <%= status_badge(visit.status) %>

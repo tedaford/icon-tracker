@@ -4,7 +4,11 @@ require "test_helper"
 # public, the HTML page, the embed and the JSON may show only the dates,
 # status and city/region/country of the host parish.
 class PublicIconsTest < ActionDispatch::IntegrationTest
-  SECRETS = [ "Holy Trinity Cathedral", "2 Cathedral Avenue", "SECRET-SCHEDULE", "SECRET-NOTES" ].freeze
+  # The parish coordinates are 41.234567, -74.345678 (fixture); its city
+  # point is 41.2, -74.3. Searching for two decimals catches the parish pin
+  # even if a view rounds it.
+  SECRETS = [ "Holy Trinity Cathedral", "2 Cathedral Avenue", "SECRET-SCHEDULE", "SECRET-NOTES",
+              "41.23", "74.34" ].freeze
 
   setup do
     @icon = icons(:pokrov)
@@ -115,12 +119,77 @@ class PublicIconsTest < ActionDispatch::IntegrationTest
     hidden = json["upcoming_visits"].find { |v| v["id"] == @hidden.id }
     assert_equal({ "id" => @hidden.id, "starts_on" => @hidden.starts_on.iso8601, "ends_on" => @hidden.ends_on.iso8601,
                    "status" => "tentative", "location" => "Riverton, NY, US", "details_public" => false,
+                   "point" => { "latitude" => 41.2, "longitude" => -74.3, "precision" => "city" },
                    "details_public_at" => @hidden.details_public_at.iso8601 }, hidden)
     SECRETS.each { |secret| assert_no_match secret, response.body }
 
     shown = json["upcoming_visits"].find { |v| v["id"] == visits(:upcoming).id }
     assert_equal "St. Nicholas Orthodox Church", shown.dig("parish", "name")
     assert_match "Divine Liturgy", shown["schedule"]
+  end
+
+  # ---- Map data ----
+
+  test "the journey plots hidden visits at the city point only" do
+    get icon_path(@icon, format: :json)
+    journey = response.parsed_body["journey"]
+
+    assert_equal (1..journey.size).to_a, journey.map { |stop| stop["order"] }
+    assert_equal journey.map { |stop| stop["starts_on"] }.sort, journey.map { |stop| stop["starts_on"] }
+
+    hidden = journey.find { |stop| stop["id"] == @hidden.id }
+    assert_equal({ "latitude" => 41.2, "longitude" => -74.3, "precision" => "city" }, hidden["point"])
+    assert_equal "Riverton, NY, US", hidden["label"]
+    assert_equal false, hidden["details_public"]
+    assert_equal "upcoming", hidden["timing"]
+    assert_equal %w[id starts_on ends_on dates status timing details_public label point order].sort, hidden.keys.sort
+
+    shown = journey.find { |stop| stop["id"] == visits(:upcoming).id }
+    assert_equal({ "latitude" => 30.187654, "longitude" => -85.687654, "precision" => "parish" }, shown["point"])
+    assert_equal "St. Nicholas Orthodox Church, Springfield, FL, US", shown["label"]
+
+    assert_includes journey.map { |stop| stop["id"] }, visits(:past).id
+    SECRETS.each { |secret| assert_no_match secret, response.body }
+  end
+
+  test "a hidden visit without a city point has no point, never the parish one" do
+    parishes(:holy_trinity).update!(city_latitude: nil, city_longitude: nil)
+    get icon_path(@icon, format: :json)
+    json = response.parsed_body
+
+    assert_nil json["upcoming_visits"].find { |v| v["id"] == @hidden.id }["point"]
+    assert_nil json["journey"].find { |stop| stop["id"] == @hidden.id }["point"]
+    SECRETS.each { |secret| assert_no_match secret, response.body }
+  end
+
+  test "the parish point appears once details are public" do
+    travel_to @hidden.details_public_at + 1.minute do
+      get icon_path(@icon, format: :json)
+      stop = response.parsed_body["journey"].find { |s| s["id"] == @hidden.id }
+      assert_equal({ "latitude" => 41.234567, "longitude" => -74.345678, "precision" => "parish" }, stop["point"])
+      assert_equal "Holy Trinity Cathedral, Riverton, NY, US", stop["label"]
+    end
+  end
+
+  test "a public visit without a parish pin falls back to the city point" do
+    parishes(:st_nicholas).update!(latitude: nil, longitude: nil)
+    get icon_path(@icon, format: :json)
+    stop = response.parsed_body["journey"].find { |s| s["id"] == visits(:upcoming).id }
+    assert_equal({ "latitude" => 30.15, "longitude" => -85.6, "precision" => "city" }, stop["point"])
+  end
+
+  test "the journey leaves out cancelled visits" do
+    visits(:upcoming).update!(status: "cancelled")
+    get icon_path(@icon, format: :json)
+    assert_not_includes response.parsed_body["journey"].map { |stop| stop["id"] }, visits(:upcoming).id
+  end
+
+  test "the embed's journey has upcoming visits only and the same privacy rule" do
+    journey = IconSerializer.new(@icon, urls: self).journey(upcoming_only: true, limit: 12)
+    assert_equal [ visits(:upcoming).id, @hidden.id ], journey.map { |stop| stop[:id] }
+    assert_equal [ 1, 2 ], journey.map { |stop| stop[:order] }
+    assert_equal "city", journey.last[:point][:precision]
+    SECRETS.each { |secret| assert_no_match secret, journey.to_json }
   end
 
   test "icons.json applies the privacy rule too" do

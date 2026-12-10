@@ -18,7 +18,10 @@ class EmbedTest < ActionDispatch::IntegrationTest
 
   test "applies the privacy rule" do
     get embed_icon_path(@icon)
-    [ "Holy Trinity Cathedral", "2 Cathedral Avenue", "SECRET-SCHEDULE", "SECRET-NOTES" ].each do |secret|
+    # 41.23 / 74.34: the hidden visit's parish coordinates (fixture
+    # 41.234567, -74.345678), even rounded. Its city point is 41.2, -74.3.
+    [ "Holy Trinity Cathedral", "2 Cathedral Avenue", "SECRET-SCHEDULE", "SECRET-NOTES",
+      "41.23", "74.34" ].each do |secret|
       assert_no_match secret, response.body
     end
     assert_match "to be announced", response.body

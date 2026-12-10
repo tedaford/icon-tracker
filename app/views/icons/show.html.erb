@@ -2,6 +2,12 @@
 <% content_for :description, @icon.summary.to_s.truncate(200) if @icon.summary.present? %>
 <% content_for :head do %>
   <link rel="alternate" type="application/json" href="<%= icon_path(@icon, format: :json) %>">
+  <% if @map_stops.any? %>
+    <%# The map needs this page's own CSP (see VisitMap). Turbo Drive keeps
+        the CSP of the page it started on, so arrive here with a full load. %>
+    <meta name="turbo-visit-control" content="reload">
+    <%= stylesheet_link_tag "maplibre-gl", "visit_map" %>
+  <% end %>
 <% end %>
 
 <% unless @icon.published? %>
@@ -42,6 +48,10 @@
       </dl>
     </div>
   </div>
+
+  <% if @map_stops.any? %>
+    <%= render "icons/map", stops: @map_stops, title: "Journey map" %>
+  <% end %>
 
   <section class="section" aria-labelledby="upcoming-heading">
     <h2 id="upcoming-heading" class="section-title">Upcoming visits</h2>

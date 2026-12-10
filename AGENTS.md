@@ -117,7 +117,10 @@ test/test_helpers/       session_test_helper.rb, env_test_helper.rb
    attributes, no `on*=` handlers. A genuinely necessary inline `<script>`
    must use `javascript_tag nonce: true` (the only one is in
    `layouts/embed.html.erb`). Third-party origins are not allowed except
-   Turnstile's, and only when it is configured.
+   Turnstile's (only when it is configured) and OpenFreeMap's tile server
+   (`connect-src`, only on pages that show a map, via the `VisitMap`
+   concern). MapLibre and its worker are vendored and served from our own
+   origin; never load them from a CDN.
 4. **Only `/embed/*` may be framed.** Everything else keeps
    `frame-ancestors 'none'` and `X-Frame-Options: DENY`. Do not relax framing
    anywhere except `EmbedsController`. CORS (`allow_cross_origin_reads`) is for
@@ -202,9 +205,11 @@ test/test_helpers/       session_test_helper.rb, env_test_helper.rb
 - `with_rate_limiting { ... }`: the test cache is a null store, so rate limits
   only count inside this block (memory-store backed).
 - `with_env("NAME" => "value") { ... }` temporarily sets environment
-  variables. It is not loaded by default: add
-  `require_relative "../test_helpers/env_test_helper"` (adjust the path) to
-  the test file.
+  variables (loaded by `test_helper.rb`).
+- Geocoding: `with_fake_geocoder(address:, city:, census:) { |http| ... }`
+  turns geocoding on and answers each service with a canned body (helpers
+  `nominatim_match`, `census_match`, `nominatim_none`, `census_none`) or
+  raises a given exception. Any other geocoder request fails the test.
 - Turnstile: replace `TurnstileVerification.verifier` with a lambda in the
   test and restore it afterwards (see `testimonies_controller_test.rb`);
   never call the network.

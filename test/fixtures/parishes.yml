@@ -1,9 +1,18 @@
+# Map points are distinctive made-up values so tests can search response
+# bodies for them. The parish pin and the city point differ in the second
+# decimal place, so a leaked parish pin is easy to spot.
 st_nicholas:
   name: St. Nicholas Orthodox Church
   address: 1 Church Street
   city: Springfield
   region: FL
   country: US
+  latitude: 30.187654
+  longitude: -85.687654
+  location_manual: true
+  city_latitude: 30.150000
+  city_longitude: -85.600000
+  city_location_manual: true
 
 holy_trinity:
   name: Holy Trinity Cathedral
@@ -11,3 +20,9 @@ holy_trinity:
   city: Riverton
   region: NY
   country: US
+  latitude: 41.234567
+  longitude: -74.345678
+  location_manual: true
+  city_latitude: 41.200000
+  city_longitude: -74.300000
+  city_location_manual: true

@@ -77,6 +77,79 @@ class Manage::ParishesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".errors li", text: /Website must be an http\(s\) URL/
   end
 
+  # ---- Map location ----
+
+  test "creating a parish queues the lookup and shows it as pending" do
+    sign_in_as users(:guardian)
+    with_fake_geocoder do |http|
+      assert_enqueued_with(job: GeocodeParishJob) do
+        post manage_parishes_path, params: { parish: @valid.except(:latitude, :longitude) }
+      end
+      assert_empty http.requests, "the request does not wait for the geocoder"
+
+      get manage_parishes_path
+      created = Parish.find_by!(name: "St. Herman")
+      assert_equal "pending", created.geocoding_status
+      assert_select "##{ActionView::RecordIdentifier.dom_id(created, :map)} .badge", text: "Looking up"
+    end
+  end
+
+  test "the list shows lookup failures and the form explains them" do
+    @parish.update_columns(location_manual: false, city_location_manual: false, geocoding_status: "failed",
+                           geocoding_message: "Timed out contacting nominatim.openstreetmap.org", geocoded_at: 1.hour.ago)
+    sign_in_as users(:admin)
+
+    get manage_parishes_path
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@parish, :map)}", text: /Lookup failed.*Timed out/m
+
+    with_fake_geocoder do
+      get edit_manage_parish_path(@parish)
+      assert_select "#parish_geocoding_status", text: /Lookup failed.*Timed out contacting/m
+      assert_select "input[name='parish[geocode_again]'][type=checkbox]"
+      assert_select "input[name='parish[city_latitude]']"
+      assert_select "input[name='parish[location_manual]'][type=checkbox]"
+    end
+  end
+
+  test "the form says when automatic lookup is off" do
+    sign_in_as users(:admin)
+    with_env("GEOCODER_USER_AGENT" => nil, "APP_HOST" => nil) do
+      get edit_manage_parish_path(@parish)
+      assert_match "Automatic lookup is off", response.body
+      assert_select "input[name='parish[geocode_again]']", count: 0
+    end
+  end
+
+  test "editors can place both points by hand and ask for a new lookup" do
+    sign_in_as users(:guardian)
+    with_fake_geocoder do
+      patch manage_parish_path(@parish), params: { parish: {
+        latitude: "30.1", longitude: "-85.7", city_latitude: "30.2", city_longitude: "-85.8"
+      } }
+      assert_redirected_to manage_parishes_path
+      @parish.reload
+      assert_equal [ BigDecimal("30.1"), BigDecimal("-85.7") ], [ @parish.latitude, @parish.longitude ]
+      assert_equal [ BigDecimal("30.2"), BigDecimal("-85.8") ], [ @parish.city_latitude, @parish.city_longitude ]
+      assert @parish.location_manual?
+      assert @parish.city_location_manual?
+
+      assert_enqueued_with(job: GeocodeParishJob, args: [ @parish, { force: true } ]) do
+        patch manage_parish_path(@parish), params: { parish: { location_manual: "0", geocode_again: "1" } }
+      end
+    end
+  end
+
+  test "geocoding bookkeeping cannot be set from the form" do
+    sign_in_as users(:admin)
+    patch manage_parish_path(@parish), params: { parish: {
+      geocoding_status: "found", geocoding_message: "forged", geocoded_query: "x", geocoded_at: "2020-01-01"
+    } }
+    @parish.reload
+    assert_nil @parish.geocoding_status
+    assert_nil @parish.geocoding_message
+    assert_nil @parish.geocoded_query
+  end
+
   test "deleting a parish with visits shows the restriction as an alert" do
     sign_in_as users(:admin)
 

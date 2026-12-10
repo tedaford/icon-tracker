@@ -136,6 +136,14 @@ frame, which cannot reach the host page or navigate it.
   and notes appear only after that time. A blank `details_public_at` means
   "public now", so editors must set it to hold details back. Implementation:
   [architecture.md](architecture.md#the-visit-privacy-rule).
+- **The map follows the same rule.** Before details are public a visit is
+  plotted at its city's point, which is geocoded from city, region and
+  country alone. It is never derived from the parish coordinates: rounding,
+  grid snapping and jitter would each leak part of the private point. It
+  therefore reveals nothing the location label doesn't. A visit with no city
+  point has no point at all; it never falls back to the parish coordinates.
+  The tests search the HTML, the embed and the JSON for the hidden parish's
+  coordinates, even rounded to two decimals.
 - **Cancelled visits are never shown publicly**, so a cancellation for safety
   reasons does not advertise itself.
 - **There is no live location tracking.** A visit's place is a parish entered
@@ -147,6 +155,50 @@ frame, which cannot reach the host page or navigate it.
   put lodging or travel arrangements there.
 - Out-of-scope users cannot even confirm that a visit exists: `/manage`
   answers 404 for records outside a user's scope.
+
+## Third-party map tiles
+
+Pages with a map (the icon page, and the embed with `?map=1`) load vector
+tiles, the style, fonts and sprites from OpenFreeMap
+(`https://tiles.openfreemap.org`). That origin is added to `connect-src` only
+on those pages (`app/controllers/concerns/visit_map.rb`); every other page
+keeps the base policy.
+
+- OpenFreeMap sees the IP address and user agent of everyone who views a map,
+  including visitors to parish sites that embed it with `?map=1`. It receives
+  no visit data: the stops are rendered into the page by our server and only
+  the requested map area is implied by the tile coordinates.
+- It is free, keyless and donation-funded, with no SLA. If it disappears, the
+  fallback is the same MapLibre code on a self-hosted Protomaps PMTiles
+  extract (low zoom, a few hundred MB), which removes the third party
+  entirely. The map hides itself on load failure and the visit list remains.
+- MapLibre GL JS and its worker are vendored (`vendor/javascript/`) and served
+  from our origin. No `blob:`, no `unsafe-eval`. The sandboxed embed needs
+  `worker-src data:` because MapLibre starts its worker from a `data:` URL in
+  an opaque-origin frame.
+
+## Third-party geocoding
+
+Parish addresses are sent to OpenStreetMap Nominatim and, for US addresses
+it cannot match, to the US Census Geocoder (see
+[architecture.md](architecture.md#geocoding)).
+
+- Only the parish's address, city, region and country are sent. These are
+  public facts about a church, never visit dates, icons or user data.
+  Lookups happen when a parish is created or its address changes, not when a
+  visit is scheduled, so their timing reveals no visit plans.
+- Requests come from the server, never from visitors' browsers, and carry
+  the site's User-Agent (no personal email).
+- A wrong or hostile answer can only misplace a pin. Coordinates are
+  range-checked and stored as decimals, a city answer finer than a
+  settlement is rejected, responses are parsed as JSON only, the client
+  follows no redirects and has 5 s/10 s timeouts, and editors see and can
+  correct every result.
+- Geocoding is off unless `GEOCODER_USER_AGENT` or `APP_HOST` is set, so
+  development and tests make no outbound requests.
+- Admins can stop all geocoding instantly at `/admin/settings` (for example
+  if a provider asks us to pause or returns bad data); `GEOCODING_DISABLED`
+  forces it off at the server level.
 
 ## Spam and abuse
 
@@ -268,3 +320,9 @@ Open items, roughly in order of importance:
     keeps them current.
 13. **The first admin account can only be created from the Rails console.**
     See [deployment.md](deployment.md#create-the-first-admin).
+14. **A city point placed by hand is trusted.** An editor who types the
+    church's own coordinates as the city point would publish them early. The
+    form says the city point must be the city centre; nothing enforces it.
+15. **Geocoding depends on free public services** with no availability
+    guarantee. Nominatim's policy can change without notice; if the site is
+    blocked, editors type coordinates by hand.
