@@ -12,12 +12,13 @@
 #     - changes only through pull requests: 1 approving review, code owner
 #       review, stale approvals dismissed on push, all conversations resolved,
 #       squash merge only
+#     - bypass: Repository admin role, in pull_request mode only. Admins can
+#       merge a PR without the review (the owner cannot approve their own
+#       PRs), but cannot push to main directly.
+#   Ruleset "main-checks" on refs/heads/main (no bypass for anyone):
 #     - required status checks (strict: branch must be up to date with main):
 #       the CI jobs listed in REQUIRED_CHECKS, reported by GitHub Actions
 #     - linear history, no force pushes, no deletion
-#     - bypass: Repository admin role, in pull_request mode only. Admins can
-#       merge a PR without the requirements (the owner cannot approve their own
-#       PRs), but cannot push to main directly.
 #   Repository settings:
 #     - squash merge only, delete head branches after merge, offer "update branch"
 #     - Dependabot vulnerability alerts and security updates
@@ -25,7 +26,16 @@
 #     - private vulnerability reporting
 set -euo pipefail
 
-RULESET_NAME="main"
+# Two rulesets on refs/heads/main:
+#   "main"        - pull request + review rules. The Repository admin role may
+#                   bypass these in pull_request mode only, so the owner (who
+#                   cannot approve their own PRs) can still merge through a PR
+#                   but can never push to main directly.
+#   "main-checks" - required CI checks, linear history, no force push, no
+#                   deletion. No bypass for anyone: every merge, including
+#                   the owner's, needs green CI.
+REVIEW_RULESET="main"
+CHECKS_RULESET="main-checks"
 # Must match the job names in .github/workflows/ci.yml.
 REQUIRED_CHECKS=(scan_ruby scan_js lint test)
 # App ID of GitHub Actions; only check runs from Actions satisfy the rule.
@@ -46,9 +56,9 @@ for check in "${REQUIRED_CHECKS[@]}"; do
   checks_json+="${checks_json:+,}{\"context\":\"${check}\",\"integration_id\":${GITHUB_ACTIONS_APP_ID}}"
 done
 
-ruleset_json=$(cat <<JSON
+review_ruleset_json=$(cat <<JSON
 {
-  "name": "${RULESET_NAME}",
+  "name": "${REVIEW_RULESET}",
   "target": "branch",
   "enforcement": "active",
   "conditions": {
@@ -58,9 +68,6 @@ ruleset_json=$(cat <<JSON
     { "actor_id": ${REPOSITORY_ADMIN_ROLE_ID}, "actor_type": "RepositoryRole", "bypass_mode": "pull_request" }
   ],
   "rules": [
-    { "type": "deletion" },
-    { "type": "non_fast_forward" },
-    { "type": "required_linear_history" },
     {
       "type": "pull_request",
       "parameters": {
@@ -71,7 +78,25 @@ ruleset_json=$(cat <<JSON
         "required_review_thread_resolution": true,
         "allowed_merge_methods": ["squash"]
       }
-    },
+    }
+  ]
+}
+JSON
+)
+
+checks_ruleset_json=$(cat <<JSON
+{
+  "name": "${CHECKS_RULESET}",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": { "include": ["refs/heads/main"], "exclude": [] }
+  },
+  "bypass_actors": [],
+  "rules": [
+    { "type": "deletion" },
+    { "type": "non_fast_forward" },
+    { "type": "required_linear_history" },
     {
       "type": "required_status_checks",
       "parameters": {
@@ -85,16 +110,23 @@ ruleset_json=$(cat <<JSON
 JSON
 )
 
-ruleset_id=$(gh api "repos/${repo}/rulesets?includes_parents=false" --paginate \
-  --jq ".[] | select(.name == \"${RULESET_NAME}\") | .id" | head -n 1)
+# upsert_ruleset NAME JSON: create the ruleset, or update it if one with that
+# name already exists.
+upsert_ruleset() {
+  local name="$1" json="$2" id
+  id=$(gh api "repos/${repo}/rulesets?includes_parents=false" --paginate \
+    --jq ".[] | select(.name == \"${name}\") | .id" | head -n 1)
+  if [ -n "${id}" ]; then
+    echo "Updating ruleset '${name}' (id ${id})"
+    gh api --method PUT "repos/${repo}/rulesets/${id}" --input - --silent <<< "${json}"
+  else
+    echo "Creating ruleset '${name}'"
+    gh api --method POST "repos/${repo}/rulesets" --input - --silent <<< "${json}"
+  fi
+}
 
-if [ -n "${ruleset_id}" ]; then
-  echo "Updating ruleset '${RULESET_NAME}' (id ${ruleset_id})"
-  gh api --method PUT "repos/${repo}/rulesets/${ruleset_id}" --input - --silent <<< "${ruleset_json}"
-else
-  echo "Creating ruleset '${RULESET_NAME}'"
-  gh api --method POST "repos/${repo}/rulesets" --input - --silent <<< "${ruleset_json}"
-fi
+upsert_ruleset "${REVIEW_RULESET}" "${review_ruleset_json}"
+upsert_ruleset "${CHECKS_RULESET}" "${checks_ruleset_json}"
 
 echo "Setting merge options: squash only, delete head branches"
 gh api --method PATCH "repos/${repo}" --silent \
@@ -125,6 +157,6 @@ echo "Enabling private vulnerability reporting"
 gh api --method PUT "repos/${repo}/private-vulnerability-reporting" --silent
 
 echo
-echo "Done. Current ruleset:"
+echo "Done. Current rulesets:"
 gh api "repos/${repo}/rulesets?includes_parents=false" --paginate \
-  --jq ".[] | select(.name == \"${RULESET_NAME}\") | \"  \\(.name) (id \\(.id)): \\(.enforcement)\""
+  --jq ".[] | \"  \\(.name) (id \\(.id)): \\(.enforcement)\""
