@@ -10,11 +10,16 @@ unless Rails.env.development?
 end
 
 DEV_PASSWORD = "correct horse battery staple"
+# Well-known TOTP secret shared by the seed users, so the password + TOTP
+# sign-in works locally. Development only; never reuse it anywhere.
+DEV_TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
 
 def seed_user(email, **attributes)
   User.find_or_create_by!(email_address: email) do |user|
     user.assign_attributes(attributes)
     user.password = DEV_PASSWORD
+    user.otp_secret = DEV_TOTP_SECRET
+    user.otp_enabled_at = Time.current
   end
 end
 
@@ -88,3 +93,5 @@ end
 
 puts "Seeded #{User.count} users, #{Icon.count} icons, #{Parish.count} parishes, #{Visit.count} visits."
 puts "Dev sign-in: dev@example.org / guardian@example.org / priest@example.org, password: #{DEV_PASSWORD}"
+puts "TOTP code: bin/rails runner 'puts ROTP::TOTP.new(\"#{DEV_TOTP_SECRET}\").now' " \
+  "(or add the secret to an authenticator app)"

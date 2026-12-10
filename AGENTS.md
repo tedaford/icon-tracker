@@ -33,8 +33,8 @@ bin/dev                   # http://localhost:3000
   `vendor/bundle` when you work in a git worktree), export
   `BUNDLE_PATH=<that path>` and make sure the `bundle` binary is on `PATH`.
 - Passkeys only work on exactly `http://localhost:3000` in development.
-- Seed users have a password but no TOTP, so they cannot sign in with a
-  password alone. Use the console invitation recipe in `README.md`.
+- Seed users sign in with password `correct horse battery staple` plus a TOTP
+  code from the dev-only secret in `db/seeds.rb` (see `README.md`).
 
 ## Checks that must pass before every commit
 
@@ -134,9 +134,10 @@ test/test_helpers/       session_test_helper.rb, env_test_helper.rb
    messages generic (`Authentication::GENERIC_FAILURE`) and keep rate limits
    on every credential endpoint.
 7. **PaperTrail on every domain model.** New models get `has_paper_trail`,
-   skipping secret columns (see `User`, `Invitation`). `Session` and
-   `PasskeyCredential` are the existing exceptions. Controllers inherit
-   `set_paper_trail_whodunnit` from `ApplicationController`.
+   skipping secret columns (see `User`, `Invitation`). `Session` is the
+   only exception (`PasskeyCredential` ignores its per-sign-in counters).
+   Controllers inherit `set_paper_trail_whodunnit` from
+   `ApplicationController`.
 8. **No secrets in the repository.** No `credentials.yml.enc`, no
    `master.key`, no real hostnames, IPs or email addresses. Production config
    comes from environment variables (`config/deploy.yml`, `.kamal/secrets`).
@@ -264,6 +265,9 @@ test/test_helpers/       session_test_helper.rb, env_test_helper.rb
   without `http_url`.
 - Log personal data: add new sensitive parameter names to
   `config/initializers/filter_parameter_logging.rb`.
+- Grant icon-level authority from a stewardship without checking the role:
+  use `User#effective_icon_stewardships` / `can_manage_icon?`, which only
+  count stewardships while the user is a guardian.
 - Push to `main`, merge your own PR, or change CI, the rulesets or deploy
   settings unless that is the task.
 - Make claims in content or seeds about the icons' history; the guardians

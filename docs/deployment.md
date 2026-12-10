@@ -359,7 +359,8 @@ Test a restore at least once.
   review as any other PR.
 - The Ruby base image is not updated by Dependabot. Bump `.ruby-version` and
   `ARG RUBY_VERSION` in the `Dockerfile` together.
-- The page footer links to the source code only when `SOURCE_CODE_URL` is
-  set, and `config/deploy.yml` does not pass that variable yet. If you run a
-  modified copy, the AGPL requires you to offer its source to your users; add
-  `SOURCE_CODE_URL` to `env.clear` in `config/deploy.yml`.
+- The page footer links to the source code via `SOURCE_CODE_URL`. The deploy
+  workflow sets it to `https://github.com/<owner>/<repo>` of the repository
+  being deployed; set the optional `SOURCE_CODE_URL` repository variable to
+  override it. If you run a modified copy, the AGPL requires you to offer its
+  source to your users, so keep that link pointing at your modified code.

@@ -185,8 +185,9 @@ Limits to be aware of:
 - `contact` is also copied into the PaperTrail `versions` table.
 - There is no deletion or retention policy for testimonies: rejected ones,
   with their contact details, are kept.
-- Request parameters are logged at the default `info` level, and
-  `testimony[contact]` is not in `filter_parameters` (see known gaps).
+- Request parameters are logged at the default `info` level, but
+  `contact` (and the TOTP `code`) are in `filter_parameters`, so they appear
+  as `[FILTERED]`.
 
 ## Supply chain
 
@@ -233,51 +234,37 @@ Limits to be aware of:
 
 Open items, roughly in order of importance:
 
-1. **Testimony contact details are written to the production log.**
-   `config/initializers/filter_parameter_logging.rb` filters `email`,
-   `token`, `passw`, `otp` and others, but not `contact`, so
-   `testimony[contact]` appears in the request parameters logged at `info`.
-   The TOTP `code` parameter is not filtered either (lower impact, as each
-   code is single-use).
-2. **Removing a role does not remove icon or parish authority.**
-   `Icon.manageable_by`, `Visit.manageable_by`, `Testimony.moderatable_by`
-   and `User#can_manage_icon?` check stewardships and memberships without
-   looking at the role. A guardian demoted to priest keeps full control of
-   their icon's visits (including moving and deleting them) and can still
-   moderate its testimonies. There is no UI to remove a stewardship or
-   membership; today that takes the console.
-3. **The invitation token sits in Solid Queue job arguments** until the email
+1. **The invitation token sits in Solid Queue job arguments** until the email
    job is cleared. Finished jobs are deleted by the hourly task in
    `config/recurring.yml` once Solid Queue's retention period has passed;
    failed jobs keep the token until they are discarded. With
    `RAILS_LOG_LEVEL=debug` the full email, including the link, is also logged.
-4. **Passkey browser code is untested in a real browser.** The ceremonies are
+2. **Stewardships and memberships have no management UI.** Demoting a
+   guardian removes their icon authority immediately (stewardships only count
+   while the role is guardian), but removing a stewardship or a parish
+   membership row still takes the console.
+3. **Passkey browser code is untested in a real browser.** The ceremonies are
    covered by server-side tests using `WebAuthn::FakeClient`, but there are no
    system tests for `passkey_controller.js`.
-5. **No session management UI.** Users cannot list or revoke their other
+4. **No session management UI.** Users cannot list or revoke their other
    sessions. Today only disabling the account or accepting a new invitation
-   ends them.
-6. **Passkey and session changes are not audited.** `PasskeyCredential` and
-   `Session` have no PaperTrail, so adding or removing a passkey and signing in
-   leave no audit record.
-7. **No passkey autofill.** The email field has `autocomplete="username
+   ends them. `Session` has no PaperTrail, so sign-ins are not audited.
+5. **No passkey autofill.** The email field has `autocomplete="username
    webauthn"`, but the JavaScript does not use conditional mediation.
-8. **`details_public_at` is in UTC.** There is no per-user time zone; editors
+6. **`details_public_at` is in UTC.** There is no per-user time zone; editors
    must convert local times.
-9. **Rate limits are tested with a memory-store helper** (`with_rate_limiting`)
+7. **Rate limits are tested with a memory-store helper** (`with_rate_limiting`)
    because the test cache is a null store. They have not been exercised
    against Solid Cache.
-10. **No pagination in `/manage`.** Lists load every record in scope.
-11. **No testimony retention policy**, and contact details persist in
-    `versions`.
-12. **The Ruby base image is not bumped by Dependabot**: the Dockerfile builds
+8. **No pagination in `/manage`.** Lists load every record in scope.
+9. **No testimony retention policy**, and contact details persist in
+   `versions`.
+10. **The Ruby base image is not bumped by Dependabot**: the Dockerfile builds
     its tag from `ARG RUBY_VERSION`. Bump `.ruby-version` and the Dockerfile
     `ARG` together by hand.
-13. **`/admin` and `/invitations` answer 403**, unlike `/manage`'s 404. These
+11. **`/admin` and `/invitations` answer 403**, unlike `/manage`'s 404. These
     are whole-area role gates, so they reveal only that the area exists.
-14. **No Host header allowlist** (`config.hosts` is not set in production).
-    kamal-proxy only routes requests for `APP_HOST`, which limits the impact.
-15. **GitHub Actions are pinned to version tags**, not commit SHAs. Dependabot
+12. **GitHub Actions are pinned to version tags**, not commit SHAs. Dependabot
     keeps them current.
-16. **The first admin account can only be created from the Rails console.**
+13. **The first admin account can only be created from the Rails console.**
     See [deployment.md](deployment.md#create-the-first-admin).

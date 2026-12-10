@@ -109,11 +109,20 @@ approved and one pending testimony, and three users:
 | `priest@example.org`   | priest   | member of the St. Nicholas example parish |
 
 The seed admin and guardian carry an auth exception, so they are allowed the
-password + TOTP fallback. The seeds give every account the password
-`correct horse battery staple` but **no authenticator (TOTP) secret**, and a
-password alone never signs anyone in. To sign in as a seed user, give yourself
-a fresh invitation from the console and accept it, exactly as a real user
-would:
+password + TOTP fallback. Every seed account has the password
+`correct horse battery staple` and the same well-known, development-only TOTP
+secret (`DEV_TOTP_SECRET` in `db/seeds.rb`). Sign in with the password, then
+get the current code with:
+
+```sh
+bin/rails runner 'puts ROTP::TOTP.new("JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP").now'
+```
+
+(or add that secret to an authenticator app). A code can be used only once,
+so wait for the next 30-second window before signing in again.
+
+To try the real invitation flow, including passkey setup, give yourself a
+fresh invitation from the console and accept it:
 
 ```sh
 bin/rails runner '
@@ -184,7 +193,8 @@ In short: you may use, study, change and share it. If you run a **modified**
 copy as a service that other people use over a network, the AGPL requires you
 to offer those users the complete corresponding source code of your modified
 version, under the same license. The page footer shows a "Source code" link
-when the `SOURCE_CODE_URL` environment variable is set; point it at your
-fork. (`config/deploy.yml` does not pass `SOURCE_CODE_URL` to the container
-yet, so add it to `env.clear` there when you deploy a fork.) This summary is
-not legal advice; the license text is what counts.
+when the `SOURCE_CODE_URL` environment variable is set. The deploy workflow
+sets it to the repository being deployed (override it with the
+`SOURCE_CODE_URL` repository variable), so a fork deployed from its own
+GitHub Actions links to its own source. This summary is not legal advice; the
+license text is what counts.
