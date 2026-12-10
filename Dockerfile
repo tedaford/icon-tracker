@@ -3,7 +3,9 @@
 
 # This Dockerfile is designed for production, not development. Use with Kamal or build'n'run by hand:
 # docker build -t icon_tracker .
-# docker run -d -p 80:80 -e RAILS_MASTER_KEY=<value from config/master.key> --name icon_tracker icon_tracker
+# docker run -d -p 80:80 -e SECRET_KEY_BASE=<bin/rails secret> -e ACTIVE_RECORD_ENCRYPTION_...=<...> --name icon_tracker icon_tracker
+# Production reads every secret from the environment; see .kamal/secrets for the full list.
+# There is no config/master.key or config/credentials.yml.enc.
 
 # For a containerized dev environment, see Dev Containers: https://guides.rubyonrails.org/getting_started_with_devcontainer.html
 
@@ -51,11 +53,8 @@ COPY . .
 # -j 1 disable parallel compilation to avoid a QEMU bug: https://github.com/rails/bootsnap/issues/495
 RUN bundle exec bootsnap precompile -j 1 app/ lib/
 
-# Precompiling assets for production without requiring secret RAILS_MASTER_KEY
+# Precompile assets without any real secrets (SECRET_KEY_BASE_DUMMY supplies a throwaway key)
 RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
-
-
-
 
 # Final stage for app image
 FROM base
