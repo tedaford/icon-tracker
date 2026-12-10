@@ -1,0 +1,20 @@
+<% content_for :title, "Edit #{@icon.name_in_database} · Manage" %>
+
+<%= render "manage/shared/nav" %>
+
+<header class="page-header">
+  <div>
+    <p class="eyebrow">Edit icon</p>
+    <h1><%= @icon.name_in_database %></h1>
+  </div>
+  <div class="actions">
+    <% if @icon.published_in_database %>
+      <%= link_to "View public page", icon_path(@icon.slug_in_database), class: "button button--secondary" %>
+    <% end %>
+    <%= link_to "Add visit", new_manage_visit_path(icon_id: @icon.id), class: "button button--secondary" %>
+  </div>
+</header>
+
+<%= render "form", icon: @icon %>
+
+<%= render "manage/shared/versions", versions: @versions %>

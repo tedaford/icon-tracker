@@ -515,6 +515,24 @@ details[open] > summary { margin-bottom: 0.5rem; }
 
 .versions { font-size: 0.93rem; }
 .versions td:last-child { word-break: break-word; }
+.version-changes { list-style: none; margin: 0; padding: 0; }
+.version-changes li { max-width: none; }
+
+.manage-thumb {
+  width: 10rem;
+  margin: 0 0 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}
+
+.manage-filter ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0 0 1.25rem; padding: 0; }
+.manage-filter a[aria-current="page"] { font-weight: 600; color: var(--ink); text-decoration: none; }
+
+.moderation-list { list-style: none; margin: 0; padding: 0; }
+.moderation-list > li { max-width: none; margin-bottom: 1rem; }
+.moderation-item__header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1rem; margin-bottom: 0.5rem; }
+.moderation-item__header h2 { margin: 0; font-size: 1.2rem; }
+.moderation-item__body { font-family: var(--serif); margin-bottom: 0.75rem; }
 
 /* ---------- Small screens ---------- */
 

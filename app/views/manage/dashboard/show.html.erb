@@ -1,0 +1,113 @@
+<% content_for :title, "Manage" %>
+
+<%= render "manage/shared/nav" %>
+
+<header class="page-header">
+  <div>
+    <p class="eyebrow">Management</p>
+    <h1>Dashboard</h1>
+    <p class="muted">Signed in as <%= Current.user.display_name %> (<%= Current.user.role %>)</p>
+  </div>
+</header>
+
+<div class="stats">
+  <div class="stat card">
+    <strong><%= @upcoming_visits.size %></strong>
+    <%= link_to "Upcoming visits", manage_visits_path %>
+  </div>
+  <div class="stat card">
+    <strong><%= @pending_testimonies_count %></strong>
+    <%= link_to "Testimonies awaiting review", manage_testimonies_path(status: "pending") %>
+  </div>
+  <% if Current.user.privileged? %>
+    <div class="stat card">
+      <strong><%= @icons.size %></strong>
+      <%= link_to(Current.user.admin? ? "Icons" : "Icons in your care", manage_icons_path) %>
+    </div>
+    <div class="stat card">
+      <strong><%= @all_parishes_count %></strong>
+      <%= link_to "Parishes", manage_parishes_path %>
+    </div>
+  <% end %>
+</div>
+
+<div class="grid">
+  <% if Current.user.privileged? %>
+    <section class="card" aria-labelledby="dashboard-icons">
+      <h2 id="dashboard-icons"><%= Current.user.admin? ? "Icons" : "Icons in your care" %></h2>
+      <% if @icons.any? %>
+        <ul>
+          <% @icons.each do |icon| %>
+            <li><%= link_to icon.name, edit_manage_icon_path(icon) %> <%= published_badge(icon) %></li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="muted">No icons yet.</p>
+      <% end %>
+    </section>
+  <% end %>
+
+  <section class="card" aria-labelledby="dashboard-parishes">
+    <h2 id="dashboard-parishes">Your parishes</h2>
+    <% if @parishes.any? %>
+      <ul>
+        <% @parishes.each do |parish| %>
+          <li>
+            <% if Current.user.privileged? %>
+              <%= link_to parish.name, edit_manage_parish_path(parish) %>
+            <% else %>
+              <%= parish.name %>
+            <% end %>
+            <span class="muted"><%= parish.location_label %></span>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="muted">You are not a member of any parish.</p>
+    <% end %>
+    <% if Current.user.privileged? %>
+      <p><%= link_to "All parishes (#{@all_parishes_count})", manage_parishes_path %></p>
+    <% end %>
+  </section>
+</div>
+
+<section class="section" aria-labelledby="dashboard-visits">
+  <h2 id="dashboard-visits" class="section-title">Upcoming visits</h2>
+  <% if @upcoming_visits.any? %>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Dates</th>
+            <th scope="col">Icon</th>
+            <th scope="col">Parish</th>
+            <th scope="col">Status</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @upcoming_visits.each do |visit| %>
+            <tr>
+              <td><%= visit.date_range_label %></td>
+              <td><%= visit.icon.name %></td>
+              <td><%= visit.parish.name %><br><span class="muted"><%= visit.parish.location_label %></span></td>
+              <td><%= status_badge(visit.status) %></td>
+              <td class="actions"><%= link_to "Edit", edit_manage_visit_path(visit), class: "button button--secondary button--small" %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p class="muted">No upcoming visits.</p>
+  <% end %>
+  <p><%= link_to "All visits", manage_visits_path %></p>
+</section>
+
+<section class="section" aria-labelledby="dashboard-testimonies">
+  <h2 id="dashboard-testimonies" class="section-title">Testimonies</h2>
+  <p>
+    <%= pluralize(@pending_testimonies_count, "testimony") %> awaiting review.
+    <%= link_to "Open the moderation queue", manage_testimonies_path(status: "pending") %>
+  </p>
+</section>

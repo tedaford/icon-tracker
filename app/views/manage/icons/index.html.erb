@@ -1,0 +1,50 @@
+<% content_for :title, "Icons · Manage" %>
+
+<%= render "manage/shared/nav" %>
+
+<header class="page-header">
+  <div>
+    <h1>Icons</h1>
+    <% unless Current.user.admin? %>
+      <p class="muted">Icons in your care.</p>
+    <% end %>
+  </div>
+  <% if Current.user.admin? %>
+    <%= link_to "New icon", new_manage_icon_path, class: "button" %>
+  <% end %>
+</header>
+
+<% if @icons.any? %>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Slug</th>
+          <th scope="col">Status</th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @icons.each do |icon| %>
+          <tr>
+            <td><%= icon.name %></td>
+            <td><code><%= icon.slug %></code></td>
+            <td><%= published_badge(icon) %></td>
+            <td class="actions">
+              <%= link_to "Edit", edit_manage_icon_path(icon), class: "button button--secondary button--small" %>
+              <%= link_to "Add visit", new_manage_visit_path(icon_id: icon.id), class: "button button--secondary button--small" %>
+              <% if Current.user.admin? %>
+                <%= button_to "Delete", manage_icon_path(icon), method: :delete,
+                      class: "button button--danger button--small",
+                      form: { data: { turbo_confirm: "Delete #{icon.name}? This cannot be undone." } } %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <p class="muted">No icons.</p>
+<% end %>

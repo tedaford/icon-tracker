@@ -1,0 +1,40 @@
+<% content_for :title, "Parishes · Manage" %>
+
+<%= render "manage/shared/nav" %>
+
+<header class="page-header">
+  <h1>Parishes</h1>
+  <%= link_to "New parish", new_manage_parish_path, class: "button" %>
+</header>
+
+<% if @parishes.any? %>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Jurisdiction</th>
+          <th scope="col">Location</th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @parishes.each do |parish| %>
+          <tr>
+            <td><%= parish.name %></td>
+            <td><%= parish.jurisdiction %></td>
+            <td><%= parish.location_label %></td>
+            <td class="actions">
+              <%= link_to "Edit", edit_manage_parish_path(parish), class: "button button--secondary button--small" %>
+              <%= button_to "Delete", manage_parish_path(parish), method: :delete,
+                    class: "button button--danger button--small",
+                    form: { data: { turbo_confirm: "Delete #{parish.name}? This cannot be undone." } } %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <p class="muted">No parishes yet.</p>
+<% end %>
