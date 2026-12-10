@@ -6,20 +6,24 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
   test "new" do
     get new_session_path
     assert_response :success
+    assert_select "button", text: "Sign in with a passkey"
   end
 
-  test "create with valid credentials" do
-    post session_path, params: { email_address: @user.email_address, password: "correct horse battery staple" }
+  test "a password alone never signs in; it leads to the TOTP step" do
+    enroll_totp(@user)
+    post session_path, params: { email_address: @user.email_address, password: PASSWORD }
 
-    assert_redirected_to root_path
-    assert cookies[:session_id]
+    assert_redirected_to new_session_totp_path
+    assert cookies[:session_id].blank?
   end
 
   test "create with invalid credentials" do
+    enroll_totp(@user)
     post session_path, params: { email_address: @user.email_address, password: "wrong" }
 
     assert_redirected_to new_session_path
-    assert_nil cookies[:session_id]
+    assert_equal Authentication::GENERIC_FAILURE, flash[:alert]
+    assert cookies[:session_id].blank?
   end
 
   test "destroy" do
@@ -29,5 +33,12 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to new_session_path
     assert_empty cookies[:session_id]
+  end
+
+  test "signing out is possible before setup is finished" do
+    sign_in_as(users(:admin).tap { |u| u.passkey_credentials.delete_all }, setup_complete: false)
+
+    delete session_path
+    assert_redirected_to new_session_path
   end
 end

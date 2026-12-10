@@ -1,0 +1,19 @@
+<form data-controller="passkey"
+      data-passkey-options-url-value="<%= options_account_passkeys_path %>"
+      data-passkey-callback-url-value="<%= account_passkeys_path %>"
+      data-action="submit->passkey#register">
+  <fieldset>
+    <legend>Add a passkey</legend>
+    <p>
+      A passkey lets you sign in with your fingerprint, face or device PIN.
+      It can't be phished or guessed.
+    </p>
+    <p>
+      <label for="passkey_nickname">Name for this passkey</label>
+      <input type="text" id="passkey_nickname" maxlength="60" required
+             placeholder="e.g. My phone" data-passkey-target="nickname">
+    </p>
+    <p><button type="submit" data-passkey-target="button">Create passkey</button></p>
+    <p role="alert" data-passkey-target="error" hidden></p>
+  </fieldset>
+</form>
