@@ -22,7 +22,7 @@ class EmbedsController < ApplicationController
   def show
     @icon = Icon.published.find_by!(slug: params[:id])
     @visits = @icon.visits.publicly_listed.upcoming.includes(:parish).limit(UPCOMING_LIMIT)
-    @map_stops = JourneyStub.new(@icon).journey(upcoming_only: true, limit: UPCOMING_LIMIT).select { |stop| stop[:point] } if show_map?
+    @map_stops = IconSerializer.new(@icon, urls: self).journey(upcoming_only: true, limit: UPCOMING_LIMIT).select { |stop| stop[:point] } if show_map?
   end
 
   private

@@ -1,7 +1,6 @@
 <%# Interactive map of an icon's public visits (map_controller.js).
-    `stops` is the icon's journey (IconSerializer#journey; JourneyStub until
-    the geocoding work is merged) without the stops that have no point; it
-    already applies the privacy rule. The map is an enhancement: the visit
+    `stops` is the icon's journey (IconSerializer#journey) without the stops
+    that have no point; it already applies the privacy rule. The map is an enhancement: the visit
     list on the same page has the same information and stays the
     accessible way to read the schedule. %>
 <% compact = local_assigns.fetch(:compact, false) %>

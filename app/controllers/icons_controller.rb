@@ -26,7 +26,7 @@ class IconsController < ApplicationController
         @past_visits = @icon.visits.publicly_listed.past.includes(:parish).limit(IconSerializer::PAST_VISIT_LIMIT)
         @testimonies = @icon.testimonies.publicly_visible
         @testimony = Testimony.new(icon: @icon)
-        @map_stops = JourneyStub.new(@icon).journey.select { |stop| stop[:point] }
+        @map_stops = IconSerializer.new(@icon, urls: self).journey.select { |stop| stop[:point] }
       end
       format.json { render json: IconSerializer.new(@icon, urls: self).detail }
     end

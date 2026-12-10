@@ -117,7 +117,10 @@ test/test_helpers/       session_test_helper.rb, env_test_helper.rb
    attributes, no `on*=` handlers. A genuinely necessary inline `<script>`
    must use `javascript_tag nonce: true` (the only one is in
    `layouts/embed.html.erb`). Third-party origins are not allowed except
-   Turnstile's, and only when it is configured.
+   Turnstile's (only when it is configured) and OpenFreeMap's tile server
+   (`connect-src`, only on pages that show a map, via the `VisitMap`
+   concern). MapLibre and its worker are vendored and served from our own
+   origin; never load them from a CDN.
 4. **Only `/embed/*` may be framed.** Everything else keeps
    `frame-ancestors 'none'` and `X-Frame-Options: DENY`. Do not relax framing
    anywhere except `EmbedsController`. CORS (`allow_cross_origin_reads`) is for

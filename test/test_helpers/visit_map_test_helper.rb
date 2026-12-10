@@ -1,16 +1,12 @@
 # Helpers for tests of pages with a visit map. Not loaded by default:
 # `require_relative "../test_helpers/visit_map_test_helper"` and include it.
 module VisitMapTestHelper
-  # SPIKE: gives every parish this city point (nil: none) through the
-  # CityCoordinates stub, and restores the real lookup afterwards. Once
-  # parishes store their geocoded city point, set city_latitude and
-  # city_longitude on the fixture instead.
+  # Gives every parish this geocoded city point (nil: none) for the block.
+  # Tests run in a transaction, so fixtures are restored afterwards anyway.
   def with_city_coordinates(point = [ 41.2, -74.3 ])
-    previous = CityCoordinates.lookup
-    CityCoordinates.lookup = ->(_parish) { point }
+    latitude, longitude = point
+    Parish.update_all(city_latitude: latitude, city_longitude: longitude)
     yield
-  ensure
-    CityCoordinates.lookup = previous
   end
 
   # The stops rendered into the map's data attribute.

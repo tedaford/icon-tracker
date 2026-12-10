@@ -156,6 +156,27 @@ frame, which cannot reach the host page or navigate it.
 - Out-of-scope users cannot even confirm that a visit exists: `/manage`
   answers 404 for records outside a user's scope.
 
+## Third-party map tiles
+
+Pages with a map (the icon page, and the embed with `?map=1`) load vector
+tiles, the style, fonts and sprites from OpenFreeMap
+(`https://tiles.openfreemap.org`). That origin is added to `connect-src` only
+on those pages (`app/controllers/concerns/visit_map.rb`); every other page
+keeps the base policy.
+
+- OpenFreeMap sees the IP address and user agent of everyone who views a map,
+  including visitors to parish sites that embed it with `?map=1`. It receives
+  no visit data: the stops are rendered into the page by our server and only
+  the requested map area is implied by the tile coordinates.
+- It is free, keyless and donation-funded, with no SLA. If it disappears, the
+  fallback is the same MapLibre code on a self-hosted Protomaps PMTiles
+  extract (low zoom, a few hundred MB), which removes the third party
+  entirely. The map hides itself on load failure and the visit list remains.
+- MapLibre GL JS and its worker are vendored (`vendor/javascript/`) and served
+  from our origin. No `blob:`, no `unsafe-eval`. The sandboxed embed needs
+  `worker-src data:` because MapLibre starts its worker from a `data:` URL in
+  an opaque-origin frame.
+
 ## Third-party geocoding
 
 Parish addresses are sent to OpenStreetMap Nominatim and, for US addresses
