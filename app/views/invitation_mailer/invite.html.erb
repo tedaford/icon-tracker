@@ -1,0 +1,23 @@
+<p>Dear <%= @invitation.name %>,</p>
+
+<p>
+  <%= @inviter.display_name %> has invited you to help keep the schedule of
+  icon visits up to date on Icon Tracker, as a <strong><%= @invitation.role %></strong>
+  <% if @invitation.icon || @invitation.parish %>
+    for <%= @invitation.scope_label %>
+  <% end %>.
+</p>
+
+<p><%= link_to "Accept your invitation", @accept_url %></p>
+
+<p>
+  This link works once and expires on
+  <%= l @invitation.expires_at.to_date, format: :long %>.
+  After accepting you will set up a passkey (or, where allowed, a password
+  with an authenticator app) to sign in.
+</p>
+
+<p>
+  If you were not expecting this invitation, you can ignore this email.
+  Please do not forward it: the link signs in whoever opens it.
+</p>

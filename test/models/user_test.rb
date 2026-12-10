@@ -36,4 +36,60 @@ class UserTest < ActiveSupport::TestCase
     raw = User.connection.select_value("SELECT otp_secret FROM users WHERE id = #{user.id}")
     assert_not_includes raw, "JBSWY3DPEHPK3PXP"
   end
+
+  test "password authentication returns nil for unknown emails, missing digests and wrong passwords" do
+    password = "correct horse battery staple"
+    assert_equal users(:priest), User.authenticate_with_password(email_address: " Priest@Example.org ", password:)
+    assert_nil User.authenticate_with_password(email_address: "priest@example.org", password: "wrong")
+    assert_nil User.authenticate_with_password(email_address: "nobody@example.org", password:)
+    assert_nil User.authenticate_with_password(email_address: "admin@example.org", password:)
+    assert_nil User.authenticate_with_password(email_address: "priest@example.org", password: "")
+  end
+
+  test "password login needs the fallback to be allowed and TOTP enrolled" do
+    priest = users(:priest)
+    assert_not priest.password_login_allowed?, "no TOTP yet"
+    priest.update!(otp_secret: ROTP::Base32.random, otp_enabled_at: Time.current)
+    assert priest.password_login_allowed?
+
+    admin = users(:admin)
+    admin.update!(password: "correct horse battery staple", otp_secret: ROTP::Base32.random, otp_enabled_at: Time.current)
+    assert_not admin.password_login_allowed?
+  end
+
+  test "TOTP codes are single use" do
+    priest = users(:priest)
+    secret = ROTP::Base32.random
+    priest.update!(otp_secret: secret, otp_enabled_at: Time.current)
+    code = ROTP::TOTP.new(secret).now
+
+    assert priest.verify_otp!(code)
+    assert_not priest.verify_otp!(code)
+    assert_not priest.verify_otp!("not-a-code")
+  end
+
+  test "account setup is required until a usable credential exists" do
+    admin = users(:admin)
+    assert_not admin.account_setup_required?
+    admin.passkey_credentials.destroy_all
+    assert admin.account_setup_required?
+
+    priest = users(:priest)
+    assert priest.account_setup_required?, "password without TOTP is not usable"
+    priest.update!(otp_secret: ROTP::Base32.random, otp_enabled_at: Time.current)
+    assert_not priest.account_setup_required?
+  end
+
+  test "reset_credentials! removes passkeys, password, TOTP and sessions" do
+    admin = users(:admin)
+    admin.sessions.create!
+    admin.update!(password: "correct horse battery staple", otp_secret: ROTP::Base32.random, otp_enabled_at: Time.current)
+
+    admin.reset_credentials!
+    admin.reload
+    assert_empty admin.passkey_credentials
+    assert_empty admin.sessions
+    assert_nil admin.password_digest
+    assert_not admin.otp_enabled?
+  end
 end

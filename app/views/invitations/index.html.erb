@@ -1,0 +1,42 @@
+<% content_for :title, "Invitations · Icon Tracker" %>
+
+<main>
+  <h1>Pending invitations</h1>
+  <%= render "auth/flash" %>
+
+  <p><%= link_to "Invite someone", new_invitation_path %></p>
+
+  <% if @invitations.any? %>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Email</th>
+          <th scope="col">Role</th>
+          <th scope="col">Scope</th>
+          <th scope="col">Invited by</th>
+          <th scope="col">Expires</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @invitations.each do |invitation| %>
+          <tr id="<%= dom_id(invitation) %>">
+            <td><%= invitation.name %></td>
+            <td><%= invitation.email_address %></td>
+            <td><%= invitation.role %></td>
+            <td><%= invitation.scope_label %></td>
+            <td><%= invitation.invited_by.display_name %></td>
+            <td><%= l invitation.expires_at.to_date, format: :long %></td>
+            <td>
+              <%= button_to "Revoke", invitation_path(invitation), method: :delete,
+                    form: { data: { turbo_confirm: "Revoke the invitation to #{invitation.email_address}?" } } %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p>No pending invitations.</p>
+  <% end %>
+</main>

@@ -1,5 +1,32 @@
 Rails.application.routes.draw do
   resource :session
+  # --- Authentication & accounts ---
+  scope "session", as: "session" do
+    resource :totp, only: %i[new create], controller: "sessions/totps"
+    resource :passkey, only: :create, controller: "sessions/passkeys" do
+      post :options
+    end
+  end
+
+  namespace :account do
+    resource :setup, only: :show
+    resource :security, only: :show
+    resources :passkeys, only: %i[create update destroy] do
+      post :options, on: :collection
+    end
+    resource :password, only: %i[new create destroy]
+  end
+
+  resource :invitation_acceptance, only: %i[show create], path: "invitations/accept"
+  resources :invitations, only: %i[index new create destroy]
+
+  namespace :admin do
+    resources :users, only: %i[index show update] do
+      resource :auth_exception, only: %i[create destroy]
+      resource :disablement, only: %i[create destroy]
+    end
+  end
+  # --- end authentication ---
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.

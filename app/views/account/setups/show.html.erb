@@ -1,0 +1,29 @@
+<% content_for :title, "Set up sign-in · Icon Tracker" %>
+
+<main>
+  <h1>Set up how you sign in</h1>
+  <%= render "auth/flash" %>
+
+  <% if @user.passkey_required? %>
+    <p>
+      As <%= @user.admin? ? "an administrator" : "an icon guardian" %> you
+      must sign in with a passkey. Add one now to continue.
+    </p>
+  <% else %>
+    <p>
+      Add a passkey (recommended), or set a password together with an
+      authenticator app. You need one of these before you can continue.
+    </p>
+  <% end %>
+
+  <%= render "account/passkeys/register" %>
+
+  <% if @user.fallback_login_allowed? %>
+    <section aria-labelledby="fallback-heading">
+      <h2 id="fallback-heading">No passkey-capable device?</h2>
+      <p><%= link_to "Use a password and an authenticator app instead", new_account_password_path %></p>
+    </section>
+  <% end %>
+
+  <%= button_to "Sign out", session_path, method: :delete %>
+</main>

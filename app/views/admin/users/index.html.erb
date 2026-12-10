@@ -1,0 +1,36 @@
+<% content_for :title, "Users · Icon Tracker" %>
+
+<main>
+  <h1>Users</h1>
+  <%= render "auth/flash" %>
+
+  <p><%= link_to "Invite someone", new_invitation_path %> · <%= link_to "Pending invitations", invitations_path %></p>
+
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Name</th>
+        <th scope="col">Email</th>
+        <th scope="col">Role</th>
+        <th scope="col">Sign-in</th>
+        <th scope="col">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @users.each do |user| %>
+        <tr id="<%= dom_id(user) %>">
+          <td><%= link_to user.display_name, admin_user_path(user) %></td>
+          <td><%= user.email_address %></td>
+          <td><%= user.role %></td>
+          <td>
+            <%= pluralize(user.passkey_credentials.size, "passkey") %><% if user.otp_enabled? %>, password + TOTP<% end %>
+            <% if user.auth_exception? %>
+              <br><strong>Exception:</strong> <%= user.auth_exception_reason %>
+            <% end %>
+          </td>
+          <td><%= user.disabled? ? "Disabled" : "Active" %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</main>

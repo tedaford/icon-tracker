@@ -1,10 +1,53 @@
-<%= tag.div(flash[:alert], style: "color:red") if flash[:alert] %>
-<%= tag.div(flash[:notice], style: "color:green") if flash[:notice] %>
+<% content_for :title, "Sign in · Icon Tracker" %>
 
-<%= form_with url: session_path do |form| %>
-  <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", placeholder: "Enter your email address", value: params[:email_address] %><br>
-  <%= form.password_field :password, required: true, autocomplete: "current-password", placeholder: "Enter your password", maxlength: 72 %><br>
-  <%= form.submit "Sign in" %>
-<% end %>
-<br>
+<main>
+  <h1>Sign in</h1>
+  <%= render "auth/flash" %>
 
+  <section aria-labelledby="passkey-heading"
+           data-controller="passkey"
+           data-passkey-options-url-value="<%= options_session_passkey_path %>"
+           data-passkey-callback-url-value="<%= session_passkey_path %>">
+    <h2 id="passkey-heading">With a passkey</h2>
+    <p>Use the passkey saved on your phone, computer or security key.</p>
+    <button type="button" data-passkey-target="button" data-action="passkey#authenticate">Sign in with a passkey</button>
+    <p role="alert" data-passkey-target="error" hidden></p>
+  </section>
+
+  <section aria-labelledby="email-heading">
+    <h2 id="email-heading">With your email address</h2>
+    <%= form_with url: session_path,
+          data: { controller: "passkey",
+                  passkey_options_url_value: options_session_passkey_path,
+                  passkey_callback_url_value: session_passkey_path } do |form| %>
+      <fieldset>
+        <legend>Your account</legend>
+        <p>
+          <%= form.label :email_address, "Email address" %>
+          <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username webauthn",
+                data: { passkey_target: "email" } %>
+        </p>
+        <p>
+          <button type="button" data-passkey-target="button" data-action="passkey#authenticate">Continue with passkey</button>
+        </p>
+        <p role="alert" data-passkey-target="error" hidden></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Password and authenticator app</legend>
+        <p>Only for accounts that have been set up to use a password.</p>
+        <p>
+          <%= form.label :password %>
+          <%= form.password_field :password, autocomplete: "current-password", maxlength: 72 %>
+        </p>
+        <p><%= form.submit "Continue with password" %></p>
+      </fieldset>
+    <% end %>
+  </section>
+
+  <p>
+    Accounts are by invitation only. If you have lost your passkey or
+    authenticator, ask an administrator or your icon's guardian for a new
+    invitation.
+  </p>
+</main>

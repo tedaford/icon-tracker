@@ -1,0 +1,66 @@
+<% content_for :title, "Invite someone · Icon Tracker" %>
+
+<main>
+  <h1>Invite someone</h1>
+  <%= render "auth/flash" %>
+
+  <p>
+    The invitation link is emailed to them and is valid for 7 days. Inviting
+    someone who already has an account replaces their passkeys and password
+    once they accept, which is how a lost device is recovered.
+  </p>
+
+  <%= form_with model: @invitation do |form| %>
+    <% if @invitation.errors.any? %>
+      <div role="alert">
+        <h2>The invitation couldn't be sent:</h2>
+        <ul>
+          <% @invitation.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <fieldset>
+      <legend>Who</legend>
+      <p>
+        <%= form.label :name, "Name (as it should appear, without title)" %>
+        <%= form.text_field :name, required: true %>
+      </p>
+      <p>
+        <%= form.label :email_address, "Email address" %>
+        <%= form.email_field :email_address, required: true %>
+      </p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Role and responsibilities</legend>
+      <% if @roles.many? %>
+        <p>
+          <%= form.label :role %>
+          <%= form.select :role, @roles.map { |role| [ role.capitalize, role ] } %>
+        </p>
+      <% else %>
+        <p>They will be invited as a <strong>priest</strong>.</p>
+      <% end %>
+
+      <% if @icons.any? %>
+        <p>
+          <%= form.label :icon_id, "Icon they look after (makes them a steward)" %>
+          <%= form.collection_select :icon_id, @icons, :id, :name, include_blank: "None" %>
+        </p>
+      <% end %>
+
+      <p>
+        <%= form.label :parish_id, "Parish they serve" %>
+        <%= form.collection_select :parish_id, @parishes, :id, :name,
+              { include_blank: Current.user.admin? ? "None" : "Choose a parish" }, required: !Current.user.admin? %>
+      </p>
+    </fieldset>
+
+    <p><%= form.submit "Send invitation" %></p>
+  <% end %>
+
+  <p><%= link_to "Back to invitations", invitations_path %></p>
+</main>

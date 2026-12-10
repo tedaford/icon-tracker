@@ -1,0 +1,53 @@
+<% content_for :title, "Password and authenticator · Icon Tracker" %>
+
+<main>
+  <h1>Password and authenticator app</h1>
+  <%= render "auth/flash" %>
+
+  <p>
+    Signing in with a password always needs a second step: a 6-digit code
+    from an authenticator app (such as Google Authenticator, Authy, or the
+    one built into your password manager).
+  </p>
+
+  <%= form_with url: account_password_path do |form| %>
+    <fieldset>
+      <legend>1. Add Icon Tracker to your authenticator app</legend>
+      <figure>
+        <%= totp_qr_code_svg(@provisioning_uri) %>
+        <figcaption>Scan this code with your authenticator app.</figcaption>
+      </figure>
+      <p>
+        Can't scan it? Enter this key instead:
+        <code><%= @otp_secret.scan(/.{1,4}/).join(" ") %></code>
+      </p>
+      <p>
+        <%= form.label :code, "Code shown in the app" %>
+        <%= form.text_field :code, required: true, autocomplete: "one-time-code",
+              inputmode: "numeric", pattern: "[0-9 ]{6,7}", maxlength: 7 %>
+      </p>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. Choose a password</legend>
+      <% if @user.password_login_allowed? %>
+        <p>
+          <%= form.label :current_password, "Current password" %>
+          <%= form.password_field :current_password, required: true, autocomplete: "current-password" %>
+        </p>
+      <% end %>
+      <p>
+        <%= form.label :password, "New password (at least 12 characters)" %>
+        <%= form.password_field :password, required: true, minlength: 12, maxlength: 72, autocomplete: "new-password" %>
+      </p>
+      <p>
+        <%= form.label :password_confirmation, "Repeat the password" %>
+        <%= form.password_field :password_confirmation, required: true, minlength: 12, maxlength: 72, autocomplete: "new-password" %>
+      </p>
+    </fieldset>
+
+    <p><%= form.submit "Save password and authenticator" %></p>
+  <% end %>
+
+  <p><%= link_to "Back", account_security_path %></p>
+</main>

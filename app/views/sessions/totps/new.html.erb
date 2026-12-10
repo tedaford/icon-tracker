@@ -1,0 +1,21 @@
+<% content_for :title, "Authenticator code · Icon Tracker" %>
+
+<main>
+  <h1>Enter your authenticator code</h1>
+  <%= render "auth/flash" %>
+
+  <%= form_with url: session_totp_path do |form| %>
+    <fieldset>
+      <legend>Two-step verification</legend>
+      <p>Open your authenticator app and enter the 6-digit code for Icon Tracker.</p>
+      <p>
+        <%= form.label :code, "Code" %>
+        <%= form.text_field :code, required: true, autofocus: true, autocomplete: "one-time-code",
+              inputmode: "numeric", pattern: "[0-9 ]{6,7}", maxlength: 7 %>
+      </p>
+      <p><%= form.submit "Sign in" %></p>
+    </fieldset>
+  <% end %>
+
+  <p><%= link_to "Start over", new_session_path %></p>
+</main>
