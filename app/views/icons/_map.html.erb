@@ -1,0 +1,33 @@
+<%# Interactive map of an icon's public visits (map_controller.js).
+    `stops` is the icon's journey (IconSerializer#journey; JourneyStub until
+    the geocoding work is merged) without the stops that have no point; it
+    already applies the privacy rule. The map is an enhancement: the visit
+    list on the same page has the same information and stays the
+    accessible way to read the schedule. %>
+<% compact = local_assigns.fetch(:compact, false) %>
+<% title = local_assigns[:title] %>
+<%= tag.section class: [ "visit-map", ("visit-map--compact" if compact), ("section" if title) ], hidden: true,
+      aria: { label: (title ? nil : "Map of visits"), labelledby: (title ? "map-heading" : nil) },
+      data: {
+        controller: "map",
+        map_stops_value: stops.to_json,
+        map_style_url_value: VisitMap::BASEMAP_STYLE_URL,
+        map_worker_url_value: asset_path("maplibre-gl-worker.js")
+      } do %>
+  <% if title %><h2 id="map-heading" class="section-title"><%= title %></h2><% end %>
+  <div class="visit-map__canvas" data-map-target="canvas"></div>
+
+  <div class="visit-map__bar">
+    <button type="button" class="button visit-map__play" data-map-target="play" data-action="map#toggle" hidden>Play journey</button>
+    <p class="visit-map__status" data-map-target="status" aria-live="polite"></p>
+  </div>
+
+  <ul class="visit-map__legend">
+    <li><span class="visit-map__key visit-map__key--past" aria-hidden="true"></span> Past visit and route</li>
+    <li><span class="visit-map__key visit-map__key--confirmed" aria-hidden="true"></span> Upcoming, confirmed</li>
+    <li><span class="visit-map__key visit-map__key--tentative" aria-hidden="true"></span> Upcoming, tentative</li>
+    <% if stops.any? { |stop| stop.dig(:point, :precision) == "city" } %>
+      <li><span class="visit-map__key visit-map__key--city" aria-hidden="true"></span> City only: the exact place will be announced later</li>
+    <% end %>
+  </ul>
+<% end %>

@@ -1,8 +1,10 @@
 class IconsController < ApplicationController
   include CrossOriginReads
+  include VisitMap
 
   allow_unauthenticated_access
   allow_cross_origin_reads
+  allow_visit_map only: :show
 
   def index
     @icons = Icon.published.with_attached_image.order(:name)
@@ -24,6 +26,7 @@ class IconsController < ApplicationController
         @past_visits = @icon.visits.publicly_listed.past.includes(:parish).limit(IconSerializer::PAST_VISIT_LIMIT)
         @testimonies = @icon.testimonies.publicly_visible
         @testimony = Testimony.new(icon: @icon)
+        @map_stops = JourneyStub.new(@icon).journey.select { |stop| stop[:point] }
       end
       format.json { render json: IconSerializer.new(@icon, urls: self).detail }
     end
