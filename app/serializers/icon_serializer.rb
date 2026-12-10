@@ -29,8 +29,25 @@ class IconSerializer
       history: icon.history.presence,
       public_contact: icon.public_contact.presence,
       past_visits: visits(public_visits.past.limit(PAST_VISIT_LIMIT)),
+      journey: journey,
       testimonies: icon.testimonies.publicly_visible.map { |t| testimony_json(t) }
     )
+  end
+
+  # The icon's journey for the public map: the most recent past visits and
+  # all upcoming ones, oldest first, numbered from 1 in `order`. Each stop's
+  # `point` obeys the visit privacy rule (see VisitSerializer#point). Views
+  # can call this directly; the embed passes upcoming_only: true and its
+  # own limit.
+  def journey(upcoming_only: false, limit: nil)
+    stops = public_visits.upcoming
+    stops = stops.limit(limit) if limit
+    stops = public_visits.past.limit(PAST_VISIT_LIMIT).reverse + stops.to_a unless upcoming_only
+
+    now = Time.current
+    stops.each_with_index.map do |visit, index|
+      { order: index + 1, **VisitSerializer.new(visit, now:).map_json }
+    end
   end
 
   private

@@ -15,6 +15,7 @@
           <th scope="col">Name</th>
           <th scope="col">Jurisdiction</th>
           <th scope="col">Location</th>
+          <th scope="col">Map</th>
           <th scope="col"><span class="visually-hidden">Actions</span></th>
         </tr>
       </thead>
@@ -24,6 +25,15 @@
             <td><%= parish.name %></td>
             <td><%= parish.jurisdiction %></td>
             <td><%= parish.location_label %></td>
+            <td id="<%= dom_id(parish, :map) %>">
+              <%= geocoding_badge(parish) %>
+              <% if parish.location_manual? && !parish.city_location_manual? %>
+                <span class="muted">pin set by hand</span>
+              <% end %>
+              <% if parish.geocoding_status.in?(%w[partial not_found failed]) && parish.geocoding_message.present? %>
+                <br><span class="muted"><%= parish.geocoding_message %></span>
+              <% end %>
+            </td>
             <td class="actions">
               <%= link_to "Edit", edit_manage_parish_path(parish), class: "button button--secondary button--small" %>
               <%= button_to "Delete", manage_parish_path(parish), method: :delete,
