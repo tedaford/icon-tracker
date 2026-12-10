@@ -52,7 +52,8 @@
 
   <div class="field">
     <%= form.label :notes %>
-    <%= form.text_area :notes, rows: 4 %>
+    <%= form.text_area :notes, rows: 4, aria: { describedby: "visit-notes-hint" } %>
+    <span class="hint" id="visit-notes-hint">Shown publicly together with the schedule once the details are public. Plain text.</span>
   </div>
 
   <div class="field">

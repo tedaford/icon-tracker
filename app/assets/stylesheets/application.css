@@ -334,7 +334,8 @@ thead th {
   border-bottom: 1px solid var(--rule-strong);
 }
 tbody tr:last-child > * { border-bottom: 0; }
-td.actions { margin: 0; white-space: nowrap; }
+td.actions { display: table-cell; margin: 0; white-space: nowrap; }
+td.actions > * + * { margin-left: 0.5rem; }
 
 /* ---------- Components ---------- */
 

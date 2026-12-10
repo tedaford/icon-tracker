@@ -17,6 +17,17 @@ class SecurityHeadersTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "management pages refuse to be framed" do
+    sign_in_as users(:admin)
+    [ manage_root_path, manage_visits_path, edit_manage_icon_path(icons(:pokrov)) ].each do |path|
+      get path
+      assert_response :success
+      assert_equal "frame-ancestors 'none'", directive("frame-ancestors"), path
+      assert_equal "DENY", response.headers["X-Frame-Options"], path
+      assert_nil response.headers["Access-Control-Allow-Origin"], path
+    end
+  end
+
   test "embed pages may be framed by any site" do
     get embed_icon_path(icons(:pokrov))
     assert_response :success

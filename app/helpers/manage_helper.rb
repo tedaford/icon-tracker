@@ -7,10 +7,7 @@ module ManageHelper
     link_to label, path, aria: { current: current }
   end
 
-  def status_badge(status)
-    tag.span status.to_s.humanize, class: "badge badge--#{status}"
-  end
-
+  # status_badge comes from IconsHelper (all helpers are available).
   def published_badge(icon)
     icon.published? ? status_badge(:published) : status_badge(:draft)
   end
