@@ -32,6 +32,7 @@ VARIABLES=(
   "SMTP_ADDRESS|SMTP server hostname|smtp.example.org"
   "SMTP_PORT|SMTP server port|587"
   "TURNSTILE_SITE_KEY|Optional. Cloudflare Turnstile site key (leave unset to disable)|0x0000000000000000000000"
+  "GEOCODER_USER_AGENT|Optional. User-Agent for geocoding requests, no personal email (default: IconTracker/1.0 (+https://APP_HOST))|MyIconSite/1.0 (+https://icons.example.org)"
 )
 
 # name|description|how to produce the value (placeholder command)

@@ -63,9 +63,25 @@ optional image is attached with Active Storage (JPEG, PNG or WebP, under
 
 ### `parishes`
 
-Host parishes: name, jurisdiction, address, city, region, country, optional
-coordinates and website. Parishes are shared reference data, maintained by
-admins and guardians.
+Host parishes: name, jurisdiction, address, city, region, country, website
+and two map points. Parishes are shared reference data, maintained by admins
+and guardians.
+
+- `latitude`/`longitude`: the parish building. Public only once a visit's
+  details are public.
+- `city_latitude`/`city_longitude`: the city's own point, geocoded from city,
+  region and country alone and restricted to a settlement. The public map
+  shows it while a visit's details are hidden. It is never derived from the
+  parish coordinates.
+- `location_manual`/`city_location_manual`: the point was placed by hand, so
+  the geocoder never overwrites it. Typing coordinates in the form sets the
+  flag; clearing them (or unticking it) hands the point back to the geocoder.
+- `geocoding_status` (`pending`, `found`, `partial`, `not_found`, `failed`),
+  `geocoding_message`, `geocoded_at`: the last lookup's outcome, shown in
+  `/manage/parishes`. `geocoded_query` is the address that result came from,
+  so an unchanged address is not looked up again.
+
+See [Geocoding](#geocoding) and `app/models/parish/geocoding.rb`.
 
 ### `icon_stewardships`
 
@@ -211,6 +227,13 @@ accounts" and "Public, embed & management".
 
 - `GET /icons.json` and `GET /icons/:slug.json`, built by
   `app/serializers/icon_serializer.rb` and `visit_serializer.rb`.
+- Every visit has a `point` (`{latitude, longitude, precision}` with
+  precision `"parish"` or `"city"`, or `null`). `/icons/:slug.json` also has
+  `journey`: the map's list of stops, oldest first, each with `order`,
+  `dates`, `status`, `timing` (`past`, `current`, `upcoming`),
+  `details_public`, `label` and `point`. Views can call
+  `IconSerializer#journey` directly (`upcoming_only: true, limit:` for the
+  embed).
 - `CrossOriginReads` adds `Access-Control-Allow-Origin: *` to JSON GET
   responses only. Unpublished icons are 404 in JSON even for managers.
 
@@ -306,7 +329,11 @@ Where it is implemented:
   `details_public?`.
 - `app/views/embeds/show.html.erb`: the same branch in the embed.
 - `app/serializers/visit_serializer.rb`: JSON includes `parish`, `schedule`
-  and `notes` only when `details_public?`.
+  and `notes` only when `details_public?`. `VisitSerializer#point` (the map
+  point, also used by `IconSerializer#journey`) is the parish's coordinates
+  only when `details_public?`; otherwise the city point, or `null`. It never
+  falls back to the parish point, and nothing in between (no rounded or
+  offset parish coordinates) is ever published.
 - `app/views/testimonies/_form.html.erb`: the visit picker lists only
   publicly listed visits that have begun, labelled with `public_label`.
 
@@ -320,7 +347,54 @@ Tests: `test/integration/public_icons_test.rb`,
 
 The app has no live location tracking: a visit's place is its host parish,
 entered by hand, and nothing records where an icon or its guardian is between
-visits.
+visits. Map points belong to parishes, not to visits or icons.
+
+Why a separately geocoded city point and not rounded parish coordinates:
+rounding or snapping the parish point to a grid is still a function of the
+private point. In a large city a 0.1° cell narrows the parish to a district;
+in a small town the cell centre lands in a field or the next town, and cells
+near a boundary reveal which side the parish is on. Random jitter averages
+away over repeated visits. The city point depends only on the public label
+(city, region, country), so anyone could compute it from what the page
+already shows; it adds no information. In a town with a single Orthodox
+parish the label itself already identifies it; that is a limit of the
+city-level rule, not of the map.
+
+## Geocoding
+
+`app/services/geocoder.rb` (Net::HTTP, no gem) looks up both points:
+
+- **OpenStreetMap Nominatim** (`nominatim.openstreetmap.org`), worldwide,
+  structured queries. The city lookup sends only city, state and country with
+  `featureType=settlement` and rejects anything finer than a settlement
+  (`place_rank` above 20); the address lookup requires at least street level
+  (`place_rank` 26 or more).
+- **US Census Geocoder** (`geocoding.geo.census.gov`, `Public_AR_Current`
+  benchmark): fallback for US street addresses that Nominatim cannot match
+  or cannot be reached for. Not used for cities or outside the US.
+- Editors can always type or correct either point by hand.
+
+Nominatim usage policy: an identifying User-Agent (`GEOCODER_USER_AGENT`,
+else `IconTracker/1.0 (+https://APP_HOST)`; never a personal email), at most
+one request per second (`Geocoder::Throttle` per process, plus a Solid Queue
+concurrency limit of one `GeocodeParishJob` at a time), results cached in
+`Rails.cache` (30 days; "no match" for a day) as well as stored on the
+parish, single lookups only, no autocomplete. Results are OpenStreetMap data
+(ODbL): the public map must credit "© OpenStreetMap contributors". Timeouts:
+5 s to connect, 10 s to read.
+
+Geocoding is off when no User-Agent can be built (no `GEOCODER_USER_AGENT`
+and no `APP_HOST`), which is the default in development and tests; the form
+then says so and editors type coordinates.
+
+`GeocodeParishJob` is queued after commit when a parish is created, its
+address/city/region/country changes, a manual flag is cleared, or the editor
+ticks "look the address up again". It skips an unchanged address, discards a
+result if the address changed meanwhile, never touches a manual point, and
+clears a stale automatic point when the new address is not found. Service
+errors are retried twice (polynomial backoff); then the parish is marked
+`failed` with the message. Geocoder writes go through PaperTrail like any
+edit, with no whodunnit ("System" in the audit view).
 
 ## Background jobs and mail
 
@@ -328,9 +402,9 @@ visits.
   `config/deploy.yml`, `plugin :solid_queue` in `config/puma.rb`), using the
   `queue` database. `config/queue.yml` has one dispatcher and one worker
   process with 3 threads.
-- **Jobs**: there are no custom job classes. The jobs are invitation emails
-  (`InvitationMailer#invite` sent with `deliver_later`) and Active Storage's
-  own analysis, variant and purge jobs. `config/recurring.yml` clears finished
+- **Jobs**: `GeocodeParishJob` (see [Geocoding](#geocoding)), invitation
+  emails (`InvitationMailer#invite` sent with `deliver_later`) and Active
+  Storage's own analysis, variant and purge jobs. `config/recurring.yml` clears finished
   Solid Queue jobs every hour in production.
 - **Mail**: SMTP configured from `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`
   and `SMTP_PASSWORD` (`config/environments/production.rb`), with STARTTLS.
@@ -370,7 +444,8 @@ visits.
 | `app/controllers/manage/base_controller.rb` | The 404 authorization pattern |
 | `app/controllers/manage/visits_controller.rb` | Field-level authorization |
 | `app/controllers/embeds_controller.rb` | The one framable page |
-| `app/serializers/visit_serializer.rb` | Privacy rule in JSON |
+| `app/serializers/visit_serializer.rb` | Privacy rule in JSON, including the map point |
+| `app/services/geocoder.rb`, `app/models/parish/geocoding.rb` | Geocoding and the manual override |
 | `config/initializers/content_security_policy.rb` | CSP, framing, CORS for static files |
 | `app/javascript/controllers/passkey_controller.js` | Browser side of the WebAuthn ceremonies |
 | `public/embed/v1.js` | The auto-height helper (immutable) |
