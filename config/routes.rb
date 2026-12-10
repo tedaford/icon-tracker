@@ -16,6 +16,9 @@ Rails.application.routes.draw do
     end
     resource :password, only: %i[new create destroy]
   end
+
+  resource :invitation_acceptance, only: %i[show create], path: "invitations/accept"
+  resources :invitations, only: %i[index new create destroy]
   # --- end authentication ---
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
