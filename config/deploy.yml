@@ -64,6 +64,9 @@ env:
     MAIL_FROM: <%= ENV.fetch("MAIL_FROM").to_json %>
     SMTP_ADDRESS: <%= ENV.fetch("SMTP_ADDRESS").to_json %>
     SMTP_PORT: <%= ENV.fetch("SMTP_PORT").to_json %>
+<% unless ENV["SOURCE_CODE_URL"].to_s.empty? %>
+    SOURCE_CODE_URL: <%= ENV["SOURCE_CODE_URL"].to_json %>
+<% end %>
 <% unless ENV["TURNSTILE_SITE_KEY"].to_s.empty? %>
     TURNSTILE_SITE_KEY: <%= ENV["TURNSTILE_SITE_KEY"].to_json %>
 <% end %>

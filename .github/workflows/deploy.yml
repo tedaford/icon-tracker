@@ -51,6 +51,8 @@ jobs:
       SMTP_ADDRESS: ${{ vars.SMTP_ADDRESS }}
       SMTP_PORT: ${{ vars.SMTP_PORT }}
       TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+      # AGPL: link the footer to the source of exactly what is deployed.
+      SOURCE_CODE_URL: ${{ vars.SOURCE_CODE_URL || format('{0}/{1}', github.server_url, github.repository) }}
     steps:
       - name: Check deploy settings
         env:
