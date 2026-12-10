@@ -1,0 +1,63 @@
+<%= form_with model: [ icon, testimony ], url: icon_testimonies_path(icon), class: "testimony-form" do |form| %>
+  <p>
+    Have you prayed before this icon? You may share your experience. Every
+    testimony is read by a moderator before it is published.
+  </p>
+
+  <% if testimony.errors.any? %>
+    <div class="errors" role="alert">
+      <h2>Please correct the following:</h2>
+      <ul>
+        <% testimony.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="field">
+    <%= form.label :body, "Your testimony" %>
+    <%= form.text_area :body, required: true, maxlength: 5_000, rows: 8, aria: { describedby: "testimony-body-hint" } %>
+    <span class="hint" id="testimony-body-hint">Plain text only. Up to 5,000 characters.</span>
+  </div>
+
+  <% visits = icon.visits.publicly_listed.begun.includes(:parish).order(starts_on: :desc).limit(30) %>
+  <% if visits.any? %>
+    <div class="field">
+      <%= form.label :visit_id, "Which visit? (optional)" %>
+      <%= form.select :visit_id, visits.map { |v| [ v.public_label, v.id ] }, include_blank: "Not about a particular visit" %>
+    </div>
+  <% end %>
+
+  <div class="field">
+    <%= form.label :display_name, "Name to show (optional)" %>
+    <%= form.text_field :display_name, maxlength: 100, autocomplete: "name", aria: { describedby: "testimony-name-hint" } %>
+    <span class="hint" id="testimony-name-hint">For example “Maria, Chicago”. Leave blank to appear as “Anonymous”.</span>
+  </div>
+
+  <div class="field">
+    <%= form.label :contact, "Email or phone (optional, private)" %>
+    <%= form.text_field :contact, maxlength: 200, autocomplete: "email", aria: { describedby: "testimony-contact-hint" } %>
+    <span class="hint" id="testimony-contact-hint">Only the moderators see this, in case they need to ask you something. It is never published.</span>
+  </div>
+
+  <div class="hp-field" aria-hidden="true">
+    <%= label_tag "testimony-website", "Leave this field empty" %>
+    <%= text_field_tag :website, nil, id: "testimony-website", tabindex: -1, autocomplete: "off" %>
+  </div>
+
+  <div class="field">
+    <%= form.label :consent_to_publish do %>
+      <%= form.check_box :consent_to_publish, required: true %>
+      <span>I agree that this testimony, with the name above, may be published on this website.</span>
+    <% end %>
+  </div>
+
+  <% if turnstile_site_key.present? %>
+    <div class="field" data-controller="turnstile" data-turnstile-sitekey-value="<%= turnstile_site_key %>"></div>
+  <% end %>
+
+  <div class="actions">
+    <%= form.submit "Send testimony" %>
+  </div>
+<% end %>

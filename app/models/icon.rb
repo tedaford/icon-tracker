@@ -6,7 +6,10 @@ class Icon < ApplicationRecord
   has_many :testimonies, dependent: :restrict_with_error
   has_many :icon_stewardships, dependent: :destroy
   has_many :stewards, through: :icon_stewardships, source: :user
-  has_one_attached :image
+  has_one_attached :image do |attachable|
+    attachable.variant :card, resize_to_limit: [ 480, 600 ]
+    attachable.variant :display, resize_to_limit: [ 800, 1000 ]
+  end
 
   has_paper_trail
 

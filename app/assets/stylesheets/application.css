@@ -398,6 +398,8 @@ td.actions { margin: 0; white-space: nowrap; }
   color: var(--ink-soft);
   white-space: nowrap;
   vertical-align: middle;
+  font-family: var(--sans);
+  line-height: 1.5;
 }
 .badge--confirmed, .badge--approved, .badge--published { background: var(--ok-tint); border-color: #b9d8bf; color: var(--ok); }
 .badge--tentative, .badge--pending, .badge--draft { background: var(--warn-tint); border-color: #e9d3a4; color: var(--warn); }
@@ -438,8 +440,9 @@ td.actions { margin: 0; white-space: nowrap; }
   align-items: start;
 }
 @media (min-width: 52rem) {
-  .icon-hero { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); }
+  .icon-hero:has(> .icon-hero__figure) { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); }
 }
+.icon-hero__figure { margin: 0; }
 .icon-hero__image {
   width: 100%;
   border-radius: var(--radius);
@@ -462,6 +465,7 @@ td.actions { margin: 0; white-space: nowrap; }
 .visit__place { margin: 0.15rem 0 0; }
 .visit__meta { margin: 0.4rem 0 0; font-size: 0.95rem; color: var(--ink-soft); }
 .visit__schedule { margin: 0.5rem 0 0; }
+.visit p { margin-bottom: 0; }
 .visit__schedule p { margin: 0 0 0.25rem; }
 
 .testimony {
@@ -490,6 +494,11 @@ td.actions { margin: 0; white-space: nowrap; }
 
 /* Honeypot: off-screen for people, still present for naive bots. */
 .hp-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+details { margin: 0 0 1rem; }
+summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+summary:hover { color: var(--accent-dark); }
+details[open] > summary { margin-bottom: 0.5rem; }
 
 .embed-snippet textarea { font-family: var(--mono); font-size: 0.85rem; min-height: 6rem; }
 

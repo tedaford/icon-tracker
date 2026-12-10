@@ -1,0 +1,38 @@
+<%# Public view of a visit. Until details_public? is true, show only the
+    dates, status and city/region/country: no parish name, address,
+    schedule or notes. %>
+<li class="visit" id="<%= dom_id(visit) %>">
+  <div class="visit__dates">
+    <%= visit.date_range_label %>
+    <%= status_badge(visit.status) %>
+  </div>
+
+  <% if visit.details_public? %>
+    <% parish = visit.parish %>
+    <p class="visit__place">
+      <% if (website = http_url(parish.website)) %>
+        <strong><%= link_to parish.name, website, rel: "noopener nofollow" %></strong>
+      <% else %>
+        <strong><%= parish.name %></strong>
+      <% end %>
+      <% if parish.jurisdiction.present? %><span class="muted">(<%= parish.jurisdiction %>)</span><% end %>
+      <br>
+      <%= [ parish.address, parish.location_label ].compact_blank.join(", ") %>
+    </p>
+    <% if visit.schedule.present? %>
+      <div class="visit__schedule">
+        <span class="visually-hidden">Schedule:</span>
+        <%= plain_text(visit.schedule) %>
+      </div>
+    <% end %>
+    <% if visit.notes.present? %>
+      <div class="visit__meta"><%= plain_text(visit.notes) %></div>
+    <% end %>
+  <% else %>
+    <p class="visit__place"><%= visit.parish.location_label %></p>
+    <p class="visit__meta">
+      The host parish and schedule will be announced on
+      <%= visit.details_public_at.to_date.strftime("%B %-d, %Y") %>.
+    </p>
+  <% end %>
+</li>

@@ -1,0 +1,28 @@
+<p>
+  Parishes may show this icon's upcoming visits on their own website.
+  Copy this code into your page. It needs no script and updates itself.
+  <%= link_to "Preview the embed", embed_icon_path(icon) %>.
+</p>
+
+<div class="field">
+  <%= label_tag "embed-iframe-#{icon.slug}", "Embed code" %>
+  <%= text_area_tag "embed-iframe-#{icon.slug}", embed_iframe_snippet(icon), readonly: true, rows: 7, spellcheck: false %>
+</div>
+
+<details>
+  <summary>Optional: let the frame grow to fit its content</summary>
+  <p>
+    Use this instead if you want the frame to adjust its height automatically.
+    The small helper script is versioned and never changes, so the
+    <code>integrity</code> hash pins it to the exact file.
+  </p>
+  <div class="field">
+    <%= label_tag "embed-auto-#{icon.slug}", "Embed code with auto-height" %>
+    <%= text_area_tag "embed-auto-#{icon.slug}", embed_auto_height_snippet(icon), readonly: true, rows: 10, spellcheck: false %>
+  </div>
+</details>
+
+<p class="muted">
+  Developers can also read the schedule as JSON:
+  <%= link_to icon_url(icon, format: :json), icon_path(icon, format: :json) %>.
+</p>

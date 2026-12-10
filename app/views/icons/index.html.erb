@@ -1,6 +1,37 @@
-<h1>Icons</h1>
-<ul>
-  <% @icons.each do |icon| %>
-    <li><%= icon.name %></li>
-  <% end %>
-</ul>
+<% content_for :title, "Traveling icons" %>
+
+<header class="page-header">
+  <div>
+    <p class="eyebrow">Visits of wonderworking icons</p>
+    <h1>Traveling icons</h1>
+    <p class="muted">Where the icons will be, and where they have been.</p>
+  </div>
+</header>
+
+<% if @icons.any? %>
+  <ul class="grid icon-list">
+    <% @icons.each do |icon| %>
+      <li>
+        <article class="card icon-card">
+          <%= icon_image_tag(icon, variant: :card, class: "icon-card__image", alt: "", loading: "lazy") %>
+          <div class="icon-card__body">
+            <h2><%= link_to icon.name, icon_path(icon) %></h2>
+            <% if icon.summary.present? %>
+              <p><%= truncate(icon.summary, length: 220, separator: " ") %></p>
+            <% end %>
+            <% next_visit = icon.visits.publicly_listed.upcoming.includes(:parish).first %>
+            <p class="muted">
+              <% if next_visit %>
+                Next visit: <%= next_visit.public_label %>
+              <% else %>
+                No upcoming visits announced.
+              <% end %>
+            </p>
+          </div>
+        </article>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <p>No icons have been published yet.</p>
+<% end %>
