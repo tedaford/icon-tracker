@@ -1,0 +1,35 @@
+<% content_for :title, "Upcoming visits · #{@icon.name}" %>
+
+<header class="embed-header">
+  <h1><%= link_to @icon.name, icon_url(@icon), target: "_blank", rel: "noopener" %></h1>
+  <p>Upcoming visits</p>
+</header>
+
+<% if @visits.any? %>
+  <ol class="embed-visits">
+    <% @visits.each do |visit| %>
+      <li>
+        <p class="embed-visits__dates">
+          <%= visit.date_range_label %>
+          <%= status_badge(visit.status) %>
+        </p>
+        <%# Privacy: before details_public? only dates, status and city/region. %>
+        <% if visit.details_public? %>
+          <p><strong><%= visit.parish.name %></strong><br><%= [ visit.parish.address, visit.parish.location_label ].compact_blank.join(", ") %></p>
+          <% if visit.schedule.present? %>
+            <div class="embed-visits__schedule"><%= plain_text(visit.schedule) %></div>
+          <% end %>
+        <% else %>
+          <p><%= visit.parish.location_label %></p>
+          <p class="embed-muted">Parish and schedule to be announced.</p>
+        <% end %>
+      </li>
+    <% end %>
+  </ol>
+<% else %>
+  <p class="embed-muted">No upcoming visits have been announced yet.</p>
+<% end %>
+
+<p class="embed-footer">
+  <%= link_to "Full schedule, history and testimonies", icon_url(@icon), target: "_blank", rel: "noopener" %>
+</p>

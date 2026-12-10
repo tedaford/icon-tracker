@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title><%= [ content_for(:title), "Icon Tracker" ].compact_blank.join(" · ") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="robots" content="noindex">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <%= stylesheet_link_tag "embed" %>
+  </head>
+  <body class="embed">
+    <%= yield %>
+
+    <%# Reports the content height to the host page; only used when the host
+        includes /embed/v1.js. Posting a number leaks nothing, so "*" is fine. %>
+    <%= javascript_tag nonce: true do %>
+      (function () {
+        if (window.parent === window) return;
+        var last = 0;
+        function post() {
+          var height = Math.ceil(document.documentElement.getBoundingClientRect().height);
+          if (height === last) return;
+          last = height;
+          window.parent.postMessage({ type: "icon-tracker:height", height: height }, "*");
+        }
+        if ("ResizeObserver" in window) new ResizeObserver(post).observe(document.body);
+        window.addEventListener("load", post);
+        post();
+      })();
+    <% end %>
+  </body>
+</html>
