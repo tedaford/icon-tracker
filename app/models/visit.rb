@@ -16,12 +16,40 @@ class Visit < ApplicationRecord
   scope :upcoming, -> { where(ends_on: Date.current..).chronological }
   scope :past, -> { where(ends_on: ...Date.current).order(starts_on: :desc) }
   scope :publicly_listed, -> { where.not(status: "cancelled") }
+  scope :begun, -> { where(starts_on: ..Date.current) }
+
+  # Visits the user may edit: all for admins; every visit of a stewarded
+  # icon for guardians; visits hosted by their own parishes for priests.
+  # Mirrors User#can_manage_visit?.
+  def self.manageable_by(user)
+    return all if user.admin?
+    where(icon_id: user.icon_stewardships.select(:icon_id))
+      .or(where(parish_id: user.parish_memberships.select(:parish_id)))
+  end
 
   # Before details_public_at the public only sees dates and city/region,
   # never the parish address or service schedule.
   def details_public?(now = Time.current)
     details_public_at.nil? || details_public_at <= now
   end
+
+  def date_range_label
+    return "" if starts_on.blank? || ends_on.blank?
+
+    if starts_on == ends_on
+      starts_on.strftime("%B %-d, %Y")
+    elsif starts_on.year == ends_on.year && starts_on.month == ends_on.month
+      "#{starts_on.strftime("%B %-d")}–#{ends_on.strftime("%-d, %Y")}"
+    elsif starts_on.year == ends_on.year
+      "#{starts_on.strftime("%B %-d")} – #{ends_on.strftime("%B %-d, %Y")}"
+    else
+      "#{starts_on.strftime("%B %-d, %Y")} – #{ends_on.strftime("%B %-d, %Y")}"
+    end
+  end
+
+  # A label that is safe to show publicly whatever the privacy state:
+  # dates and city/region/country only.
+  def public_label = "#{date_range_label} · #{parish.location_label}"
 
   private
 

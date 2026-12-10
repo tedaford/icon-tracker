@@ -10,6 +10,27 @@ Rails.application.routes.draw do
   # get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   # get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
 
+  # --- Public, embed & management ---
+  resources :icons, only: %i[index show] do
+    resources :testimonies, only: :create
+  end
+
+  get "embed/icons/:id", to: "embeds#show", as: :embed_icon
+
+  namespace :manage do
+    root "dashboard#show"
+    resources :icons, except: :show
+    resources :parishes, except: :show
+    resources :visits, except: :show
+    resources :testimonies, only: :index do
+      member do
+        patch :approve
+        patch :reject
+      end
+    end
+  end
+  # --- end public ---
+
   # Defines the root path route ("/")
   root "icons#index"
 end
