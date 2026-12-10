@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_010900) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_020100) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -102,6 +102,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_010900) do
     t.string "website"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.decimal "city_latitude", precision: 9, scale: 6
+    t.decimal "city_longitude", precision: 9, scale: 6
+    t.boolean "location_manual", default: false, null: false
+    t.boolean "city_location_manual", default: false, null: false
+    t.string "geocoding_status"
+    t.string "geocoding_message"
+    t.string "geocoded_query"
+    t.datetime "geocoded_at"
   end
 
   create_table "passkey_credentials", force: :cascade do |t|

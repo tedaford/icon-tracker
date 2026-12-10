@@ -49,17 +49,30 @@ seed_icon "kursk-root", name: "Kursk Root Icon of the Theotokos", published: fal
 
 IconStewardship.find_or_create_by!(user: guardian, icon: pokrov)
 
-def seed_parish(name, **attributes)
-  Parish.find_or_create_by!(name:) { |parish| parish.assign_attributes(attributes) }
+# Map points are typed in here, so seeding never calls a geocoder: both
+# points count as placed by hand. The city points are the real
+# OpenStreetMap points of those towns; the parish pins are made-up spots
+# near them (the street addresses are fictional too).
+def seed_parish(name, location:, city_location:, **attributes)
+  map = {
+    latitude: location[0], longitude: location[1], location_manual: true,
+    city_latitude: city_location[0], city_longitude: city_location[1], city_location_manual: true
+  }
+  parish = Parish.find_or_create_by!(name:) { |record| record.assign_attributes(attributes.merge(map)) }
+  # Databases seeded before parishes had map points get them now.
+  parish.update!(map) unless parish.coordinates? || parish.city_coordinates?
+  parish
 end
 
 st_nicholas = seed_parish "St. Nicholas Orthodox Church (example)",
   jurisdiction: "Example Diocese", address: "100 Example Street", city: "Springfield", region: "IL", country: "US",
-  website: "https://example.org/"
+  website: "https://example.org/", location: [ 39.801520, -89.649380 ], city_location: [ 39.799018, -89.643958 ]
 holy_trinity = seed_parish "Holy Trinity Orthodox Church (example)",
-  jurisdiction: "Example Diocese", address: "200 Sample Avenue", city: "Riverton", region: "WY", country: "US"
+  jurisdiction: "Example Diocese", address: "200 Sample Avenue", city: "Riverton", region: "WY", country: "US",
+  location: [ 43.028410, -108.385230 ], city_location: [ 43.024725, -108.380727 ]
 st_seraphim = seed_parish "St. Seraphim Orthodox Mission (example)",
-  address: "300 Placeholder Road", city: "Lakeside", region: "ON", country: "CA"
+  address: "300 Placeholder Road", city: "Lakeside", region: "ON", country: "CA",
+  location: [ 43.203110, -81.022870 ], city_location: [ 43.201905, -81.025164 ]
 
 ParishMembership.find_or_create_by!(user: priest, parish: st_nicholas)
 
