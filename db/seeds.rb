@@ -1,9 +1,90 @@
-# This file should ensure the existence of records required to run the application in every environment (production,
-# development, test). The code here should be idempotent so that it can be executed at any point in every environment.
-# The data can then be loaded with the bin/rails db:seed command (or created alongside the database with db:setup).
+# Development sample data. Idempotent: safe to run repeatedly with
+# `bin/rails db:seed`. Does nothing outside development.
 #
-# Example:
-#
-#   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
-#     MovieGenre.find_or_create_by!(name: genre_name)
-#   end
+# All text here is placeholder content for local testing. It makes no
+# historical claims; guardians replace it with real, accurate text.
+
+unless Rails.env.development?
+  puts "db/seeds.rb only runs in development; skipping."
+  return
+end
+
+DEV_PASSWORD = "correct horse battery staple"
+
+def seed_user(email, **attributes)
+  User.find_or_create_by!(email_address: email) do |user|
+    user.assign_attributes(attributes)
+    user.password = DEV_PASSWORD
+  end
+end
+
+admin = seed_user "dev@example.org", name: "Dev Admin", role: "admin",
+  auth_exception: true, auth_exception_reason: "Development seed account (no passkey on dev machines)"
+
+guardian = seed_user "guardian@example.org", name: "Example Guardian", title: "Reader", role: "guardian",
+  invited_by: admin, auth_exception: true, auth_exception_reason: "Development seed account (no passkey on dev machines)"
+priest = seed_user "priest@example.org", name: "Example Priest", title: "Fr.", role: "priest", invited_by: admin
+
+PLACEHOLDER_SUMMARY = "Placeholder text. The guardian of this icon will replace this summary " \
+  "with an accurate description of the icon and its veneration."
+
+PLACEHOLDER_HISTORY = "Placeholder text. The history of this icon has not been written yet."
+
+def seed_icon(slug, **attributes)
+  Icon.find_or_create_by!(slug:) do |icon|
+    icon.assign_attributes(summary: PLACEHOLDER_SUMMARY, history: PLACEHOLDER_HISTORY, **attributes)
+  end
+end
+
+pokrov = seed_icon "pokrov", name: "Pokrov Icon of the Theotokos", published: true,
+  feast_days: "Placeholder: the guardian will list the feast days.",
+  public_contact: "Placeholder: guardian contact (e.g. icon@example.org)"
+seed_icon "iveron", name: "Iveron Icon of the Theotokos", published: false
+seed_icon "kursk-root", name: "Kursk Root Icon of the Theotokos", published: false
+
+IconStewardship.find_or_create_by!(user: guardian, icon: pokrov)
+
+def seed_parish(name, **attributes)
+  Parish.find_or_create_by!(name:) { |parish| parish.assign_attributes(attributes) }
+end
+
+st_nicholas = seed_parish "St. Nicholas Orthodox Church (example)",
+  jurisdiction: "Example Diocese", address: "100 Example Street", city: "Springfield", region: "IL", country: "US",
+  website: "https://example.org/"
+holy_trinity = seed_parish "Holy Trinity Orthodox Church (example)",
+  jurisdiction: "Example Diocese", address: "200 Sample Avenue", city: "Riverton", region: "WY", country: "US"
+st_seraphim = seed_parish "St. Seraphim Orthodox Mission (example)",
+  address: "300 Placeholder Road", city: "Lakeside", region: "ON", country: "CA"
+
+ParishMembership.find_or_create_by!(user: priest, parish: st_nicholas)
+
+# Visits are keyed by icon and parish; dates are set relative to the day
+# the seeds first ran.
+def seed_visit(icon:, parish:, starts_in:, days:, **attributes)
+  Visit.find_or_create_by!(icon:, parish:) do |visit|
+    visit.starts_on = starts_in.from_now.to_date
+    visit.ends_on = visit.starts_on + days
+    visit.assign_attributes(attributes)
+  end
+end
+
+past = seed_visit icon: pokrov, parish: st_seraphim, starts_in: -45.days, days: 1, status: "confirmed",
+  schedule: "Saturday: Vigil at 6 pm\nSunday: Divine Liturgy at 9 am, Akathist after"
+seed_visit icon: pokrov, parish: st_nicholas, starts_in: 12.days, days: 2, status: "confirmed",
+  schedule: "Friday: Akathist at 7 pm\nSaturday: Vigil at 6 pm\nSunday: Divine Liturgy at 9:30 am",
+  notes: "Parking is available behind the church."
+# Details stay hidden until a week before the visit: the public sees only
+# the dates and "Riverton, WY, US".
+seed_visit icon: pokrov, parish: holy_trinity, starts_in: 40.days, days: 1, status: "tentative",
+  schedule: "To be confirmed", details_public_at: 33.days.from_now
+
+Testimony.find_or_create_by!(icon: pokrov, body: "Placeholder approved testimony for development.") do |testimony|
+  testimony.assign_attributes(visit: past, display_name: "A visitor", consent_to_publish: true,
+    status: "approved", reviewed_by: guardian, reviewed_at: Time.current)
+end
+Testimony.find_or_create_by!(icon: pokrov, body: "Placeholder pending testimony awaiting moderation.") do |testimony|
+  testimony.assign_attributes(visit: past, contact: "visitor@example.org", consent_to_publish: true)
+end
+
+puts "Seeded #{User.count} users, #{Icon.count} icons, #{Parish.count} parishes, #{Visit.count} visits."
+puts "Dev sign-in: dev@example.org / guardian@example.org / priest@example.org, password: #{DEV_PASSWORD}"
