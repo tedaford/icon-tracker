@@ -1,0 +1,33 @@
+<% if versions.any? %>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">When</th>
+        <th scope="col">What</th>
+        <th scope="col">By</th>
+        <th scope="col">Changes</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% versions.each do |version| %>
+        <tr>
+          <td><%= l version.created_at, format: :short %></td>
+          <td><%= version.event %> <%= version.item_type.underscore.humanize(capitalize: false) %> #<%= version.item_id %></td>
+          <td><%= actors[version.whodunnit]&.display_name || (version.whodunnit.present? ? "User ##{version.whodunnit}" : "System") %></td>
+          <td>
+            <% changes = version.changeset.except("updated_at", "created_at") %>
+            <% if changes.any? %>
+              <ul>
+                <% changes.each do |attribute, (before, after)| %>
+                  <li><%= attribute.humanize %>: <%= before.inspect %> → <%= after.inspect %></li>
+                <% end %>
+              </ul>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% else %>
+  <p>No recorded changes.</p>
+<% end %>

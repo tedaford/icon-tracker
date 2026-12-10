@@ -19,6 +19,13 @@ Rails.application.routes.draw do
 
   resource :invitation_acceptance, only: %i[show create], path: "invitations/accept"
   resources :invitations, only: %i[index new create destroy]
+
+  namespace :admin do
+    resources :users, only: %i[index show update] do
+      resource :auth_exception, only: %i[create destroy]
+      resource :disablement, only: %i[create destroy]
+    end
+  end
   # --- end authentication ---
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
