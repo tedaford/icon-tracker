@@ -35,17 +35,22 @@ PLACEHOLDER_SUMMARY = "Placeholder text. The guardian of this icon will replace 
 
 PLACEHOLDER_HISTORY = "Placeholder text. The history of this icon has not been written yet."
 
-def seed_icon(slug, **attributes)
+def seed_icon(slug, name_ru:, **attributes)
   Icon.find_or_create_by!(slug:) do |icon|
-    icon.assign_attributes(summary: PLACEHOLDER_SUMMARY, history: PLACEHOLDER_HISTORY, **attributes)
+    icon.assign_attributes(summary: PLACEHOLDER_SUMMARY, history: PLACEHOLDER_HISTORY, name_ru:, **attributes)
+  end.tap do |icon|
+    # Databases seeded before icons had Russian names get them now.
+    icon.update!(name_ru:) if icon.name_ru.blank?
   end
 end
 
-pokrov = seed_icon "pokrov", name: "Pokrov Icon of the Theotokos", published: true,
+pokrov = seed_icon "pokrov", name: "Pokrov Icon of the Theotokos", name_ru: "Покровская икона Божией Матери",
+  published: true,
   feast_days: "Placeholder: the guardian will list the feast days.",
   public_contact: "Placeholder: guardian contact (e.g. icon@example.org)"
-seed_icon "iveron", name: "Iveron Icon of the Theotokos", published: false
-seed_icon "kursk-root", name: "Kursk Root Icon of the Theotokos", published: false
+seed_icon "iveron", name: "Iveron Icon of the Theotokos", name_ru: "Иверская икона Божией Матери", published: false
+seed_icon "kursk-root", name: "Kursk Root Icon of the Theotokos",
+  name_ru: "Курская Коренная икона Божией Матери «Знамение»", published: false
 
 IconStewardship.find_or_create_by!(user: guardian, icon: pokrov)
 
