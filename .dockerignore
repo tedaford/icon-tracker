@@ -49,3 +49,6 @@
 # Ignore Docker-related files
 /.dockerignore
 /Dockerfile*
+
+# Private deploy settings (see config/deploy.env.example).
+/config/deploy.env

@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Deploy Icon Tracker from your machine with Kamal, using the image that the
+# "Publish image" GitHub workflow built for the latest commit on main.
+#
+#   bin/deploy                    deploy origin/main (kamal deploy --skip-push)
+#   bin/deploy <kamal args...>    any Kamal command with the settings loaded, e.g.
+#                                   bin/deploy app logs -f
+#                                   bin/deploy console
+#                                   bin/deploy rollback <sha>
+#                                   bin/deploy app details
+#
+# Settings and secrets come from ${ICON_TRACKER_DEPLOY_ENV:-~/.config/icon-tracker/deploy.env}
+# (chmod 600, outside the repository). See config/deploy.env.example and
+# docs/deployment.md. Nothing here needs Docker on your machine.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# shellcheck source=script/lib/deploy-env.sh
+source script/lib/deploy-env.sh
+
+load_deploy_env
+require_deploy_env \
+  KAMAL_REGISTRY_USERNAME KAMAL_REGISTRY_PASSWORD \
+  DEPLOY_HOST APP_HOST \
+  MAIL_FROM SMTP_ADDRESS SMTP_PORT SMTP_USERNAME SMTP_PASSWORD \
+  SECRET_KEY_BASE \
+  ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY \
+  ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY \
+  ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT
+
+# AGPL: the footer links to the source. Default to the GitHub repository this
+# checkout comes from.
+if [ -z "${SOURCE_CODE_URL:-}" ]; then
+  origin_url="$(git remote get-url origin 2> /dev/null || true)"
+  case "$origin_url" in
+    git@github.com:*) origin_url="https://github.com/${origin_url#git@github.com:}" ;;
+    ssh://git@github.com/*) origin_url="https://github.com/${origin_url#ssh://git@github.com/}" ;;
+    https://github.com/*) ;;
+    *) origin_url="" ;;
+  esac
+  if [ -n "$origin_url" ]; then
+    export SOURCE_CODE_URL="${origin_url%.git}"
+  fi
+fi
+
+if [ "$#" -gt 0 ]; then
+  exec bin/kamal "$@"
+fi
+
+git fetch --quiet origin main
+sha="$(git rev-parse origin/main)"
+if [ "$(git rev-parse HEAD)" != "$sha" ]; then
+  echo "Warning: your checkout (HEAD $(git rev-parse --short HEAD)) is not origin/main ($(git rev-parse --short "$sha"))." >&2
+  echo "         Kamal reads config/deploy.yml and .kamal/secrets from this checkout." >&2
+fi
+
+image="ghcr.io/$(printf '%s' "$KAMAL_REGISTRY_USERNAME" | tr '[:upper:]' '[:lower:]')/icon-tracker:$sha"
+echo "Deploying $image to $APP_HOST"
+echo "(If the pull fails with 'manifest unknown', the Publish image workflow has not finished for this commit yet.)"
+exec bin/kamal deploy --skip-push --version "$sha"
