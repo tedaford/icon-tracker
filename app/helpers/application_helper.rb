@@ -1,9 +1,15 @@
 module ApplicationHelper
   SOFTWARE_NAME = "Icon Tracker".freeze
 
-  # The site's time zone (TIME_ZONE) as people know it: "Eastern Time (US &
-  # Canada)" whether it was configured as that or as "America/New_York".
+  # The site's time zone (TIME_ZONE) as people know it, in the interface
+  # language: "Eastern Time (US & Canada)" / «восточное время (США и
+  # Канада)» whether it was configured as that or as "America/New_York".
+  # The names live under time_zones in config/locales/{en,ru}.yml, keyed by
+  # tz database name; other zones show the Rails name ("Berlin").
   def time_zone_label(zone = Time.zone)
+    key = "time_zones.#{zone.tzinfo.canonical_identifier}"
+    return t(key) if I18n.exists?(key)
+
     mapping = ActiveSupport::TimeZone::MAPPING
     return zone.name if mapping.key?(zone.name)
     mapping.key(zone.tzinfo.name) || zone.name

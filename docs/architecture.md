@@ -404,7 +404,10 @@ ticks "look the address up again". It skips an unchanged address, discards a
 result if the address changed meanwhile, never touches a manual point, and
 clears a stale automatic point when the new address is not found. Service
 errors are retried twice (polynomial backoff); then the parish is marked
-`failed` with the message. Geocoder writes go through PaperTrail like any
+`failed`. `Geocoder::Error#reason` (`http_error`, `timeout`, `unreachable`,
+`unreadable`, `unknown`) is stored as `failed:<reason>` and worded in the
+reader's language by `Parish#geocoding_message`; the technical message
+(host, HTTP status, exception class) goes only to the log. Geocoder writes go through PaperTrail like any
 edit, with no whodunnit ("System" in the audit view).
 
 ## Background jobs and mail
