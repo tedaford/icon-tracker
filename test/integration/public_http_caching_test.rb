@@ -63,6 +63,13 @@ class PublicHttpCachingTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "JSON chosen by an Accept header on an HTML URL is not shared-cacheable" do
+    get icon_path(icons(:pokrov)), headers: { "Accept" => "application/json" }
+    assert_response :success
+    assert_equal "application/json", response.media_type
+    assert_no_match(/public/, response.headers["Cache-Control"])
+  end
+
   test "the embed is never stored by shared caches and is always revalidated" do
     embed_paths.each do |path|
       get path

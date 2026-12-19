@@ -17,11 +17,14 @@ module PublicHttpCaching
   private
 
   # JSON has no per-request content and sets no cookies, so any cache may
-  # store it briefly.
+  # store it briefly. Only for URLs ending in .json, though: /icons/:id also
+  # answers JSON to an Accept header, and a shared cache that ignored Vary
+  # could then hand that JSON to someone opening the HTML page.
   def render_public_json(data)
     json = data.to_json
-    expires_in PUBLIC_JSON_MAX_AGE, public: true
-    render json: json if stale?(etag: json, public: true)
+    shareable = request.path.end_with?(".json")
+    expires_in PUBLIC_JSON_MAX_AGE, public: shareable
+    render json: json if stale?(etag: json, public: shareable)
   end
 
   # The embed HTML carries this request's CSP nonce, which must never be
