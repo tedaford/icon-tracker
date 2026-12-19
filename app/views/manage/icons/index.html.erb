@@ -1,16 +1,16 @@
-<% content_for :title, "Icons · Manage" %>
+<% content_for :title, t(".page_title") %>
 
 <%= render "manage/shared/nav" %>
 
 <header class="page-header">
   <div>
-    <h1>Icons</h1>
+    <h1><%= t(".title") %></h1>
     <% unless Current.user.admin? %>
-      <p class="muted">Icons in your care.</p>
+      <p class="muted"><%= t(".in_your_care") %></p>
     <% end %>
   </div>
   <% if Current.user.admin? %>
-    <%= link_to "New icon", new_manage_icon_path, class: "button" %>
+    <%= link_to t(".new_icon"), new_manage_icon_path, class: "button" %>
   <% end %>
 </header>
 
@@ -19,25 +19,25 @@
     <table>
       <thead>
         <tr>
-          <th scope="col">Name</th>
-          <th scope="col">Slug</th>
-          <th scope="col">Status</th>
-          <th scope="col"><span class="visually-hidden">Actions</span></th>
+          <th scope="col"><%= t(".name") %></th>
+          <th scope="col"><%= t(".slug") %></th>
+          <th scope="col"><%= t(".status") %></th>
+          <th scope="col"><span class="visually-hidden"><%= t(".actions") %></span></th>
         </tr>
       </thead>
       <tbody>
         <% @icons.each do |icon| %>
           <tr>
-            <td><%= icon.name %></td>
+            <td><%= icon.translated(:name) %></td>
             <td><code><%= icon.slug %></code></td>
             <td><%= published_badge(icon) %></td>
             <td class="actions">
-              <%= link_to "Edit", edit_manage_icon_path(icon), class: "button button--secondary button--small" %>
-              <%= link_to "Add visit", new_manage_visit_path(icon_id: icon.id), class: "button button--secondary button--small" %>
+              <%= link_to t(".edit"), edit_manage_icon_path(icon), class: "button button--secondary button--small" %>
+              <%= link_to t(".add_visit"), new_manage_visit_path(icon_id: icon.id), class: "button button--secondary button--small" %>
               <% if Current.user.admin? %>
-                <%= button_to "Delete", manage_icon_path(icon), method: :delete,
+                <%= button_to t(".delete"), manage_icon_path(icon), method: :delete,
                       class: "button button--danger button--small",
-                      form: { data: { turbo_confirm: "Delete #{icon.name}? This cannot be undone." } } %>
+                      form: { data: { turbo_confirm: t(".confirm_delete", name: icon.translated(:name)) } } %>
               <% end %>
             </td>
           </tr>
@@ -46,5 +46,5 @@
     </table>
   </div>
 <% else %>
-  <p class="muted">No icons.</p>
+  <p class="muted"><%= t(".empty") %></p>
 <% end %>

@@ -1,33 +1,33 @@
-<% content_for :title, "Visits · Manage" %>
+<% content_for :title, t(".page_title") %>
 
 <%= render "manage/shared/nav" %>
 
 <header class="page-header">
   <div>
-    <h1>Visits</h1>
+    <h1><%= t(".title") %></h1>
     <% unless Current.user.privileged? %>
-      <p class="muted">Visits hosted by your parishes.</p>
+      <p class="muted"><%= t(".hosted_by_your_parishes") %></p>
     <% end %>
   </div>
   <% if Current.user.privileged? %>
-    <%= link_to "New visit", new_manage_visit_path, class: "button" %>
+    <%= link_to t(".new_visit"), new_manage_visit_path, class: "button" %>
   <% end %>
 </header>
 
 <section aria-labelledby="upcoming-visits">
-  <h2 id="upcoming-visits" class="section-title">Upcoming and current</h2>
+  <h2 id="upcoming-visits" class="section-title"><%= t(".upcoming") %></h2>
   <% if @upcoming_visits.any? %>
-    <%= render "table", visits: @upcoming_visits, caption: "Upcoming and current visits, soonest first" %>
+    <%= render "table", visits: @upcoming_visits, caption: t(".upcoming_caption") %>
   <% else %>
-    <p class="muted">No upcoming visits.</p>
+    <p class="muted"><%= t(".no_upcoming") %></p>
   <% end %>
 </section>
 
 <section class="section" aria-labelledby="past-visits">
-  <h2 id="past-visits" class="section-title">Past</h2>
+  <h2 id="past-visits" class="section-title"><%= t(".past") %></h2>
   <% if @past_visits.any? %>
-    <%= render "table", visits: @past_visits, caption: "Past visits, most recent first" %>
+    <%= render "table", visits: @past_visits, caption: t(".past_caption") %>
   <% else %>
-    <p class="muted">No past visits.</p>
+    <p class="muted"><%= t(".no_past") %></p>
   <% end %>
 </section>

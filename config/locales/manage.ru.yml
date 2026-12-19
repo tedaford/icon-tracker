@@ -1,0 +1,360 @@
+# Раздел управления (/manage) и модели, которые в нём редактируются:
+# иконы, приходы, посещения. См. docs/translation.md.
+ru:
+  time:
+    formats:
+      # Время в /manage (история изменений, свидетельства, время публикации).
+      manage: "%Y-%m-%d %H:%M %Z"
+
+  manage:
+    shared:
+      nav:
+        label: "Управление"
+        dashboard: "Обзор"
+        icons: "Иконы"
+        parishes: "Приходы"
+        visits: "Посещения"
+        testimonies: "Свидетельства"
+      errors:
+        heading:
+          one: "Не удалось сохранить — %{count} ошибка:"
+          few: "Не удалось сохранить — %{count} ошибки:"
+          many: "Не удалось сохранить — %{count} ошибок:"
+          other: "Не удалось сохранить — %{count} ошибки:"
+      versions:
+        title: "Последние изменения"
+        when: "Когда"
+        who: "Кто"
+        event: "Событие"
+        changes: "Изменения"
+        no_field_changes: "Изменения полей не записаны"
+        empty: "Изменений пока нет."
+
+    # ManageHelper: значения и события в истории изменений.
+    versions:
+      system: "Система"
+      blank: "(пусто)"
+      "yes": "да"
+      "no": "нет"
+      events:
+        create: "Создание"
+        update: "Изменение"
+        destroy: "Удаление"
+
+    # ManageHelper#geocoding_badge и Parish#geocoding_message.
+    geocoding:
+      badges:
+        pending: "Идёт поиск"
+        found: "Найдено"
+        partial: "Найдено частично"
+        not_found: "Не найдено"
+        failed: "Поиск не удался"
+        manual: "Задано вручную"
+        set: "Задано"
+        not_set: "Не задано"
+      outcome:
+        found: "Найдено на карте: %{items}."
+        missing: "Не отмечено на карте: %{items}."
+        parish_found: "приход (%{source})"
+        city_found: "город (%{source})"
+        no_address: "приход (адрес не указан, поэтому своей отметки у прихода нет)"
+        address_not_found: "приход (адрес не найден)"
+        city_not_found: "город (не найден)"
+        sources:
+          openstreetmap: "OpenStreetMap"
+          census: "Бюро переписи населения США"
+
+    dashboard:
+      show:
+        page_title: "Управление"
+        eyebrow: "Управление"
+        title: "Обзор"
+        signed_in_as: "Вы вошли как %{name} (%{role})"
+        roles:
+          admin: "администратор"
+          guardian: "хранитель иконы"
+          priest: "священник"
+        upcoming_visits: "Предстоящие посещения"
+        testimonies_awaiting_review: "Свидетельства на рассмотрении"
+        icons: "Иконы"
+        icons_in_your_care: "Иконы на вашем попечении"
+        parishes: "Приходы"
+        no_icons: "Икон пока нет."
+        your_parishes: "Ваши приходы"
+        no_parishes: "Вы не состоите ни в одном приходе."
+        all_parishes: "Все приходы (%{count})"
+        dates: "Даты"
+        icon: "Икона"
+        parish: "Приход"
+        status: "Состояние"
+        actions: "Действия"
+        edit: "Изменить"
+        no_upcoming_visits: "Предстоящих посещений нет."
+        all_visits: "Все посещения"
+        testimonies: "Свидетельства"
+        awaiting_review:
+          one: "%{count} свидетельство ждёт рассмотрения."
+          few: "%{count} свидетельства ждут рассмотрения."
+          many: "%{count} свидетельств ждут рассмотрения."
+          other: "%{count} свидетельства ждут рассмотрения."
+        open_moderation_queue: "Перейти к модерации"
+
+    icons:
+      index:
+        page_title: "Иконы · Управление"
+        title: "Иконы"
+        in_your_care: "Иконы на вашем попечении."
+        new_icon: "Добавить икону"
+        name: "Название"
+        slug: "Имя в адресе"
+        status: "Состояние"
+        actions: "Действия"
+        edit: "Изменить"
+        add_visit: "Добавить посещение"
+        delete: "Удалить"
+        confirm_delete: "Удалить «%{name}»? Это действие нельзя отменить."
+        empty: "Икон нет."
+      new:
+        page_title: "Новая икона · Управление"
+        title: "Новая икона"
+      edit:
+        page_title: "%{name}: редактирование · Управление"
+        eyebrow: "Редактирование иконы"
+        view_public_page: "Открыть страницу иконы"
+        add_visit: "Добавить посещение"
+      form:
+        slug_hint_html: "Используется в веб-адресах, например <code>pokrov</code>. Только строчные латинские буквы, цифры и дефисы."
+        russian: "По-русски (необязательно)"
+        russian_hint: "Для тех, кто читает сайт по-русски. Если поле не заполнено, показывается английский текст."
+        public_contact_hint: "Показывается на общедоступной странице иконы."
+        published: "Опубликована (видна всем)"
+        current_image: "Текущее изображение: %{name}"
+        image_hint: "JPEG, PNG или WebP, меньше 5 МБ."
+        remove_image: "Удалить текущее изображение"
+        create: "Создать икону"
+        update: "Сохранить"
+        cancel: "Отменить"
+      create:
+        notice: "Икона добавлена."
+      update:
+        notice: "Изменения сохранены."
+      destroy:
+        notice: "Икона удалена."
+
+    parishes:
+      index:
+        page_title: "Приходы · Управление"
+        title: "Приходы"
+        new_parish: "Добавить приход"
+        name: "Название"
+        jurisdiction: "Юрисдикция"
+        location: "Местоположение"
+        map: "Карта"
+        actions: "Действия"
+        pin_set_by_hand: "отметка прихода задана вручную"
+        edit: "Изменить"
+        delete: "Удалить"
+        confirm_delete: "Удалить «%{name}»? Это действие нельзя отменить."
+        empty: "Приходов пока нет."
+      new:
+        page_title: "Новый приход · Управление"
+        title: "Новый приход"
+      edit:
+        page_title: "%{name}: редактирование · Управление"
+        eyebrow: "Редактирование прихода"
+      form:
+        jurisdiction_hint: "Например: ПЦА, РПЦЗ, Антиохийская архиепископия, Греческая архиепископия."
+        location: "Местоположение"
+        country_hint: "Двухбуквенный код страны, например US."
+        map_location: "Место на карте"
+        last_looked_up: "(последний поиск: %{time_ago} назад)"
+        lookup_on: >-
+          После сохранения обе точки ищутся по адресу (в OpenStreetMap Nominatim, а для адресов
+          в США — ещё и в Бюро переписи населения США). Проверьте результат и при необходимости
+          введите исправленные координаты: введённые вручную точки никогда не перезаписываются.
+          Чтобы поиск заполнил их заново, очистите поля.
+        lookup_off: "Автоматический поиск на этом сервере отключён. Введите координаты вручную."
+        longitude_hint: "Точка храма. Показывается всем только после того, как объявлены подробности посещения."
+        location_manual: "Отметка прихода задана вручную (автоматический поиск её не сдвинет)"
+        city_longitude_hint: >-
+          Центр города, а не храм: эту точку общедоступная карта показывает, пока подробности
+          посещения скрыты.
+        city_location_manual: "Точка города задана вручную (автоматический поиск её не сдвинет)"
+        geocode_again: "Найти адрес заново при сохранении"
+        create: "Создать приход"
+        update: "Сохранить"
+        cancel: "Отменить"
+      create:
+        notice: "Приход добавлен."
+      update:
+        notice: "Изменения сохранены."
+      destroy:
+        notice: "Приход удалён."
+
+    testimonies:
+      index:
+        page_title: "Свидетельства · Управление"
+        title: "Свидетельства"
+        intro: "Сначала показаны свидетельства, ожидающие рассмотрения. Контактные данные конфиденциальны и никогда не публикуются."
+        filter_label: "Отбор по состоянию"
+        filter_all: "Все (%{count})"
+        filter_status: "%{status} (%{count})"
+        visit: "Посещение"
+        no_visit: "Не связано с посещением"
+        display_name: "Подпись"
+        anonymous: "Аноним"
+        private_contact: "Контакт (не публикуется)"
+        no_contact: "Не указан"
+        consent_to_publish: "Согласие на публикацию"
+        "yes": "Да"
+        "no": "Нет"
+        submitted: "Отправлено"
+        reviewed: "Рассмотрено"
+        reviewed_by_html: "%{time} (%{reviewer})"
+        system: "система"
+        approve: "Одобрить"
+        approve_label: "Одобрить свидетельство № %{id} (%{icon})"
+        reject: "Отклонить"
+        reject_label: "Отклонить свидетельство № %{id} (%{icon})"
+        empty: "Свидетельств нет."
+        empty_with_status: "Нет свидетельств в состоянии «%{status}»."
+      approve:
+        notice: "Свидетельство одобрено."
+      reject:
+        notice: "Свидетельство отклонено."
+      review:
+        failed: "Не удалось изменить свидетельство: %{errors}"
+
+    visits:
+      index:
+        page_title: "Посещения · Управление"
+        title: "Посещения"
+        hosted_by_your_parishes: "Посещения ваших приходов."
+        new_visit: "Добавить посещение"
+        upcoming: "Предстоящие и текущие"
+        upcoming_caption: "Предстоящие и текущие посещения, ближайшие сначала"
+        no_upcoming: "Предстоящих посещений нет."
+        past: "Прошедшие"
+        past_caption: "Прошедшие посещения, последние сначала"
+        no_past: "Прошедших посещений нет."
+      new:
+        page_title: "Новое посещение · Управление"
+        title: "Новое посещение"
+      edit:
+        page_title: "Редактирование посещения · Управление"
+        eyebrow: "Редактирование посещения"
+        delete: "Удалить посещение"
+        confirm_delete: "Удалить это посещение? Это действие нельзя отменить."
+      table:
+        dates: "Даты"
+        icon: "Икона"
+        parish: "Приход"
+        status: "Состояние"
+        details_public: "Подробности открыты"
+        actions: "Действия"
+        public: "Да"
+        public_from_html: "С %{time}"
+        hidden: "Скрыты"
+        no_publish_time: "(время публикации не задано)"
+        edit: "Изменить"
+        edit_label: "Изменить посещение: %{dates}, %{parish}"
+      form:
+        choose_icon: "Выберите икону"
+        choose_parish: "Выберите приход"
+        missing_parish_html: "Нужного прихода нет в списке? %{link}."
+        add_parish_first: "Сначала добавьте его"
+        placement_locked: "Перенести посещение на другую икону или в другой приход может только хранитель иконы или администратор."
+        first_day: "Первый день"
+        last_day: "Последний день"
+        status_hint: "Отменённые посещения не показываются публично."
+        schedule_hint: "Какие богослужения и когда во время посещения. Обычный текст."
+        notes_hint: "Публикуются вместе с расписанием, когда подробности становятся общедоступными. Обычный текст."
+        details_public_at_hint: >-
+          До этого времени все видят только даты и город (регион).
+          Оставьте поле пустым, чтобы подробности оставались скрытыми.
+        time_zone: "Время указано по часовому поясу %{zone}."
+        publish_details_now: "Опубликовать подробности сейчас"
+        create: "Создать посещение"
+        update: "Сохранить"
+        cancel: "Отменить"
+      create:
+        notice: "Посещение добавлено."
+      update:
+        notice: "Изменения сохранены."
+      destroy:
+        notice: "Посещение удалено."
+
+  activerecord:
+    attributes:
+      icon:
+        name: "Название"
+        slug: "Имя в адресе"
+        summary: "Краткое описание"
+        history: "История"
+        feast_days: "Дни празднования"
+        name_ru: "Название по-русски"
+        summary_ru: "Краткое описание по-русски"
+        history_ru: "История по-русски"
+        feast_days_ru: "Дни празднования по-русски"
+        public_contact: "Контакт для посетителей"
+        published: "Опубликована"
+        image: "Изображение"
+        visits: "Посещения"
+        testimonies: "Свидетельства"
+      parish:
+        name: "Название"
+        jurisdiction: "Юрисдикция"
+        address: "Адрес"
+        city: "Город"
+        region: "Штат / регион"
+        country: "Страна"
+        website: "Сайт"
+        latitude: "Широта прихода"
+        longitude: "Долгота прихода"
+        location_manual: "Отметка прихода задана вручную"
+        city_latitude: "Широта города"
+        city_longitude: "Долгота города"
+        city_location_manual: "Точка города задана вручную"
+        geocode_again: "Найти адрес заново"
+        geocoding_status: "Состояние поиска"
+        geocoding_message: "Результат поиска"
+        geocoded_query: "Адрес для поиска"
+        geocoded_at: "Время поиска"
+        visits: "Посещения"
+      visit:
+        icon: "Икона"
+        icon_id: "Икона"
+        parish: "Принимающий приход"
+        parish_id: "Принимающий приход"
+        starts_on: "Первый день"
+        ends_on: "Последний день"
+        status: "Состояние"
+        schedule: "Расписание богослужений"
+        notes: "Примечания"
+        details_public_at: "Время публикации подробностей"
+        publish_details_now: "Опубликовать подробности сейчас"
+        testimonies: "Свидетельства"
+      icon_stewardship:
+        user: "Пользователь"
+        icon: "Икона"
+      parish_membership:
+        user: "Пользователь"
+        parish: "Приход"
+    errors:
+      models:
+        icon:
+          attributes:
+            image:
+              content_type: "должно быть файлом JPEG, PNG или WebP"
+              too_big: "должно быть меньше 5 МБ"
+        parish:
+          attributes:
+            website:
+              not_http_url: "должен быть адресом, который начинается с http:// или https://"
+            base:
+              parish_coordinates_unpaired: "Укажите и широту, и долготу прихода или оставьте оба поля пустыми"
+              city_coordinates_unpaired: "Укажите и широту, и долготу города или оставьте оба поля пустыми"
+        visit:
+          attributes:
+            ends_on:
+              before_start: "не может быть раньше первого дня"

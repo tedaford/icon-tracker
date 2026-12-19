@@ -26,11 +26,13 @@ module Manage
       @testimony = Testimony.moderatable_by(Current.user).find(params[:id])
     end
 
+    # Flash messages: manage.testimonies.approve.notice / reject.notice.
     def review(status)
       @testimony.review!(status:, reviewer: Current.user)
-      redirect_back_or_to manage_testimonies_path, notice: "Testimony #{status}.", status: :see_other
+      redirect_back_or_to manage_testimonies_path, notice: t(".notice"), status: :see_other
     rescue ActiveRecord::RecordInvalid
-      redirect_back_or_to manage_testimonies_path, alert: "Could not update the testimony: #{@testimony.errors.full_messages.to_sentence}", status: :see_other
+      redirect_back_or_to manage_testimonies_path, status: :see_other,
+        alert: t("manage.testimonies.review.failed", errors: @testimony.errors.full_messages.to_sentence)
     end
   end
 end

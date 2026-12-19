@@ -53,10 +53,10 @@ end
     return unless image.attached?
 
     unless image.blob.content_type.in?(IMAGE_CONTENT_TYPES)
-      errors.add(:image, "must be a JPEG, PNG or WebP file")
+      errors.add(:image, :content_type)
     end
     if image.blob.byte_size >= IMAGE_MAX_SIZE
-      errors.add(:image, "must be smaller than 5 MB")
+      errors.add(:image, :too_big)
     end
   end
 end

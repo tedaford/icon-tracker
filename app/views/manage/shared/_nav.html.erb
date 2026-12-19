@@ -1,11 +1,11 @@
-<nav class="manage-nav" aria-label="Management">
+<nav class="manage-nav" aria-label="<%= t(".label") %>">
   <ul>
-    <li><%= manage_nav_link "Dashboard", manage_root_path, "dashboard" %></li>
+    <li><%= manage_nav_link t(".dashboard"), manage_root_path, "dashboard" %></li>
     <% if Current.user.privileged? %>
-      <li><%= manage_nav_link "Icons", manage_icons_path, "icons" %></li>
-      <li><%= manage_nav_link "Parishes", manage_parishes_path, "parishes" %></li>
+      <li><%= manage_nav_link t(".icons"), manage_icons_path, "icons" %></li>
+      <li><%= manage_nav_link t(".parishes"), manage_parishes_path, "parishes" %></li>
     <% end %>
-    <li><%= manage_nav_link "Visits", manage_visits_path, "visits" %></li>
-    <li><%= manage_nav_link "Testimonies", manage_testimonies_path, "testimonies" %></li>
+    <li><%= manage_nav_link t(".visits"), manage_visits_path, "visits" %></li>
+    <li><%= manage_nav_link t(".testimonies"), manage_testimonies_path, "testimonies" %></li>
   </ul>
 </nav>

@@ -1,17 +1,17 @@
-<% content_for :title, "Edit visit · Manage" %>
+<% content_for :title, t(".page_title") %>
 
 <%= render "manage/shared/nav" %>
 
 <header class="page-header">
   <div>
-    <p class="eyebrow">Edit visit</p>
+    <p class="eyebrow"><%= t(".eyebrow") %></p>
     <h1><%= @heading %></h1>
     <p><%= @subheading %> <%= status_badge(@visit.status_in_database) %></p>
   </div>
   <% if can_place_visit? %>
-    <%= button_to "Delete visit", manage_visit_path(@visit), method: :delete,
+    <%= button_to t(".delete"), manage_visit_path(@visit), method: :delete,
           class: "button button--danger",
-          form: { data: { turbo_confirm: "Delete this visit? This cannot be undone." } } %>
+          form: { data: { turbo_confirm: t(".confirm_delete") } } %>
   <% end %>
 </header>
 

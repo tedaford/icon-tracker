@@ -1,10 +1,10 @@
-<% content_for :title, "Edit #{@parish.name_in_database} · Manage" %>
+<% content_for :title, t(".page_title", name: @parish.name_in_database) %>
 
 <%= render "manage/shared/nav" %>
 
 <header class="page-header">
   <div>
-    <p class="eyebrow">Edit parish</p>
+    <p class="eyebrow"><%= t(".eyebrow") %></p>
     <h1><%= @parish.name_in_database %></h1>
   </div>
 </header>

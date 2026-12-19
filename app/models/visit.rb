@@ -60,6 +60,6 @@ class Visit < ApplicationRecord
 
   def ends_after_start
     return if starts_on.blank? || ends_on.blank?
-    errors.add(:ends_on, "must be on or after the start date") if ends_on < starts_on
+    errors.add(:ends_on, :before_start) if ends_on < starts_on
   end
 end
