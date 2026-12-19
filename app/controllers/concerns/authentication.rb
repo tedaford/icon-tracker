@@ -5,8 +5,12 @@ module Authentication
   SESSION_TTL = 30.days
 
   # Shown for every failed sign-in, so responses never reveal whether an
-  # email address has an account.
-  GENERIC_FAILURE = "That didn't work. Check your details and try again.".freeze
+  # email address has an account. One message per language, whatever the
+  # reason for the failure.
+  def self.generic_failure = I18n.t("authentication.generic_failure")
+
+  # Shown when a rate limit on a credential endpoint is hit.
+  def self.too_many_attempts = I18n.t("authentication.too_many_attempts")
 
   included do
     before_action :require_authentication

@@ -17,7 +17,7 @@ class PasskeyCredential < ApplicationRecord
       external_id: webauthn_credential.id,
       public_key: webauthn_credential.public_key, # already base64url-encoded COSE key
       sign_count: webauthn_credential.sign_count,
-      nickname: nickname.to_s.strip.first(60).presence || "Passkey"
+      nickname: nickname.to_s.strip.first(60).presence || I18n.t("account.passkeys.default_nickname")
     )
   end
 

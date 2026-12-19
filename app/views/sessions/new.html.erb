@@ -1,52 +1,50 @@
-<% content_for :title, "Sign in" %>
+<% content_for :title, t(".title") %>
 
 <main>
-  <h1>Sign in</h1>
+  <h1><%= t(".title") %></h1>
 
   <section aria-labelledby="passkey-heading"
            data-controller="passkey"
            data-passkey-options-url-value="<%= options_session_passkey_path %>"
-           data-passkey-callback-url-value="<%= session_passkey_path %>">
-    <h2 id="passkey-heading">With a passkey</h2>
-    <p>Use the passkey saved on your phone, computer or security key.</p>
-    <button type="button" data-passkey-target="button" data-action="passkey#authenticate">Sign in with a passkey</button>
+           data-passkey-callback-url-value="<%= session_passkey_path %>"
+           data-passkey-messages-value="<%= js_messages("passkey") %>">
+    <h2 id="passkey-heading"><%= t(".passkey_heading") %></h2>
+    <p><%= t(".passkey_hint") %></p>
+    <button type="button" data-passkey-target="button" data-action="passkey#authenticate"><%= t(".passkey_button") %></button>
     <p role="alert" data-passkey-target="error" hidden></p>
   </section>
 
   <section aria-labelledby="email-heading">
-    <h2 id="email-heading">With your email address</h2>
+    <h2 id="email-heading"><%= t(".email_heading") %></h2>
     <%= form_with url: session_path,
           data: { controller: "passkey",
                   passkey_options_url_value: options_session_passkey_path,
-                  passkey_callback_url_value: session_passkey_path } do |form| %>
+                  passkey_callback_url_value: session_passkey_path,
+                  passkey_messages_value: js_messages("passkey") } do |form| %>
       <fieldset>
-        <legend>Your account</legend>
+        <legend><%= t(".account_legend") %></legend>
         <p>
-          <%= form.label :email_address, "Email address" %>
+          <%= form.label :email_address, t(".email_label") %>
           <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username webauthn",
                 data: { passkey_target: "email" } %>
         </p>
         <p>
-          <button type="button" data-passkey-target="button" data-action="passkey#authenticate">Continue with passkey</button>
+          <button type="button" data-passkey-target="button" data-action="passkey#authenticate"><%= t(".continue_with_passkey") %></button>
         </p>
         <p role="alert" data-passkey-target="error" hidden></p>
       </fieldset>
 
       <fieldset>
-        <legend>Password and authenticator app</legend>
-        <p>Only for accounts that have been set up to use a password.</p>
+        <legend><%= t(".password_legend") %></legend>
+        <p><%= t(".password_hint") %></p>
         <p>
-          <%= form.label :password %>
+          <%= form.label :password, t(".password_label") %>
           <%= form.password_field :password, autocomplete: "current-password", maxlength: 72 %>
         </p>
-        <p><%= form.submit "Continue with password" %></p>
+        <p><%= form.submit t(".continue_with_password") %></p>
       </fieldset>
     <% end %>
   </section>
 
-  <p>
-    Accounts are by invitation only. If you have lost your passkey or
-    authenticator, ask an administrator or your icon's guardian for a new
-    invitation.
-  </p>
+  <p><%= t(".invitation_only") %></p>
 </main>

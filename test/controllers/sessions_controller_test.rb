@@ -22,7 +22,8 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     post session_path, params: { email_address: @user.email_address, password: "wrong" }
 
     assert_redirected_to new_session_path
-    assert_equal Authentication::GENERIC_FAILURE, flash[:alert]
+    assert_equal Authentication.generic_failure, flash[:alert]
+    assert_equal "That didn't work. Check your details and try again.", flash[:alert]
     assert cookies[:session_id].blank?
   end
 

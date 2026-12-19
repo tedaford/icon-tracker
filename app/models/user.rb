@@ -102,16 +102,16 @@ class User < ApplicationRecord
     timestamp = self.class.totp_for(secret)
       .verify(code.to_s.gsub(/\s/, ""), drift_behind: OTP_DRIFT, drift_ahead: OTP_DRIFT)
     unless timestamp
-      errors.add(:base, "That authenticator code didn't match. Check your device's clock and try again.")
+      errors.add(:base, :otp_mismatch)
       return false
     end
 
     if password.to_s.length < 12
-      errors.add(:password, "must be at least 12 characters")
+      errors.add(:password, :too_short, count: 12)
       return false
     end
     if password != password_confirmation
-      errors.add(:password_confirmation, "doesn't match the password")
+      errors.add(:password_confirmation, :mismatch)
       return false
     end
 

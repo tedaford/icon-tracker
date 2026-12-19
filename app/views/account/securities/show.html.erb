@@ -1,35 +1,40 @@
-<% content_for :title, "Account security" %>
+<% content_for :title, t(".title") %>
 
 <main>
-  <h1>Account security</h1>
+  <h1><%= t(".title") %></h1>
 
-  <p>Signed in as <%= @user.display_name %> (<%= @user.email_address %>), <%= @user.role %>.</p>
+  <p><%= t(".signed_in_as", name: @user.display_name, email: @user.email_address, role: role_name(@user.role)) %></p>
 
   <section aria-labelledby="passkeys-heading">
-    <h2 id="passkeys-heading">Passkeys</h2>
+    <h2 id="passkeys-heading"><%= t(".passkeys_heading") %></h2>
     <% if @passkeys.any? %>
       <table>
         <thead>
-          <tr><th scope="col">Name</th><th scope="col">Added</th><th scope="col">Last used</th><th scope="col">Actions</th></tr>
+          <tr>
+            <th scope="col"><%= t(".name") %></th>
+            <th scope="col"><%= t(".added") %></th>
+            <th scope="col"><%= t(".last_used") %></th>
+            <th scope="col"><%= t(".actions") %></th>
+          </tr>
         </thead>
         <tbody>
           <% @passkeys.each do |passkey| %>
             <tr id="<%= dom_id(passkey) %>">
               <td>
                 <%= form_with model: passkey, url: account_passkey_path(passkey), method: :patch do |form| %>
-                  <%= form.label :nickname, "Name", class: "visually-hidden" %>
+                  <%= form.label :nickname, t(".name"), class: "visually-hidden" %>
                   <%= form.text_field :nickname, maxlength: 60, required: true %>
-                  <%= form.submit "Rename" %>
+                  <%= form.submit t(".rename") %>
                 <% end %>
               </td>
               <td><%= l passkey.created_at.to_date, format: :long %></td>
-              <td><%= passkey.last_used_at ? "#{time_ago_in_words(passkey.last_used_at)} ago" : "Never" %></td>
+              <td><%= passkey.last_used_at ? t(".time_ago", time: time_ago_in_words(passkey.last_used_at)) : t(".never_used") %></td>
               <td>
                 <% if @user.can_remove_passkey? %>
-                  <%= button_to "Remove", account_passkey_path(passkey), method: :delete,
-                        form: { data: { turbo_confirm: "Remove the passkey “#{passkey.nickname}”?" } } %>
+                  <%= button_to t(".remove"), account_passkey_path(passkey), method: :delete,
+                        form: { data: { turbo_confirm: t(".remove_confirm", name: passkey.nickname) } } %>
                 <% else %>
-                  <span>Your last passkey can't be removed.</span>
+                  <span><%= t(".last_passkey") %></span>
                 <% end %>
               </td>
             </tr>
@@ -37,30 +42,30 @@
         </tbody>
       </table>
     <% else %>
-      <p>You have no passkeys yet.</p>
+      <p><%= t(".no_passkeys") %></p>
     <% end %>
 
     <%= render "account/passkeys/register" %>
   </section>
 
   <section aria-labelledby="fallback-heading">
-    <h2 id="fallback-heading">Password and authenticator app</h2>
+    <h2 id="fallback-heading"><%= t(".fallback_heading") %></h2>
     <% if @user.fallback_login_allowed? %>
       <% if @user.password_login_allowed? %>
-        <p>You can also sign in with your password and a code from your authenticator app.</p>
-        <p><%= link_to "Change password and authenticator", new_account_password_path %></p>
+        <p><%= t(".fallback_enabled") %></p>
+        <p><%= link_to t(".change_fallback"), new_account_password_path %></p>
         <% if @passkeys.any? %>
-          <%= button_to "Stop using a password", account_password_path, method: :delete,
-                form: { data: { turbo_confirm: "Remove your password and authenticator? You will need your passkey to sign in." } } %>
+          <%= button_to t(".remove_fallback"), account_password_path, method: :delete,
+                form: { data: { turbo_confirm: t(".remove_fallback_confirm") } } %>
         <% end %>
       <% else %>
-        <p>Not set up.</p>
-        <p><%= link_to "Set up a password and authenticator app", new_account_password_path %></p>
+        <p><%= t(".fallback_not_set_up") %></p>
+        <p><%= link_to t(".set_up_fallback"), new_account_password_path %></p>
       <% end %>
     <% else %>
-      <p>Your account must sign in with a passkey. Password sign-in is not available.</p>
+      <p><%= t(".passkey_only") %></p>
     <% end %>
   </section>
 
-  <%= button_to "Sign out", session_path, method: :delete %>
+  <%= button_to t(".sign_out"), session_path, method: :delete %>
 </main>

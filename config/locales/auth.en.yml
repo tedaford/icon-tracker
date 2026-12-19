@@ -1,0 +1,217 @@
+# Signing in, accounts, invitations and /admin. See docs/translation.md.
+en:
+  # One message for every failed sign-in, whatever the reason, so responses
+  # never reveal whether an email address has an account
+  # (Authentication.generic_failure).
+  authentication:
+    generic_failure: "That didn't work. Check your details and try again."
+    too_many_attempts: "Too many attempts. Try again in a few minutes."
+
+  # A role's name inside a sentence (AuthHelper#role_name). Labels and
+  # choices capitalize the first letter.
+  roles:
+    admin: "admin"
+    guardian: "guardian"
+    priest: "priest"
+
+  js:
+    passkey:
+      unsupported: "This browser does not support passkeys."
+      cancelled: "The passkey request was cancelled or timed out."
+      already_registered: "This device already has a passkey for your account."
+      failed: "Something went wrong. Please try again."
+      too_many_attempts: "Too many attempts. Try again in a few minutes."
+      generic: "That didn't work. Please try again."
+
+  sessions:
+    new:
+      title: "Sign in"
+      passkey_heading: "With a passkey"
+      passkey_hint: "Use the passkey saved on your phone, computer or security key."
+      passkey_button: "Sign in with a passkey"
+      email_heading: "With your email address"
+      account_legend: "Your account"
+      email_label: "Email address"
+      continue_with_passkey: "Continue with passkey"
+      password_legend: "Password and authenticator app"
+      password_hint: "Only for accounts that have been set up to use a password."
+      password_label: "Password"
+      continue_with_password: "Continue with password"
+      invitation_only: >-
+        Accounts are by invitation only. If you have lost your passkey or
+        authenticator, ask an administrator or your icon's guardian for a new
+        invitation.
+    destroy:
+      notice: "You have been signed out."
+    totps:
+      expired: "Your sign-in attempt expired. Please start again."
+      new:
+        title: "Authenticator code"
+        heading: "Enter your authenticator code"
+        legend: "Two-step verification"
+        hint: "Open your authenticator app and enter the 6-digit code for %{site}."
+        code_label: "Code"
+        submit: "Sign in"
+        start_over: "Start over"
+
+  account:
+    passkeys:
+      default_nickname: "Passkey"
+      register:
+        legend: "Add a passkey"
+        intro: >-
+          A passkey lets you sign in with your fingerprint, face or device PIN.
+          It can't be phished or guessed.
+        nickname_label: "Name for this passkey"
+        nickname_placeholder: "e.g. My phone"
+        submit: "Create passkey"
+      create:
+        notice: "Passkey added."
+        failure: "That passkey couldn't be registered. Please try again."
+      update:
+        notice: "Passkey renamed."
+        alert: "A passkey needs a name of up to 60 characters."
+      destroy:
+        notice: "Passkey removed."
+        alert: "Your account requires a passkey, so you can't remove the last one."
+    passwords:
+      passkey_only: "Your account must sign in with a passkey."
+      qr_code_label: "QR code for your authenticator app"
+      new:
+        title: "Password and authenticator"
+        heading: "Password and authenticator app"
+        intro: >-
+          Signing in with a password always needs a second step: a 6-digit code
+          from an authenticator app (such as Google Authenticator, Authy, or the
+          one built into your password manager).
+        step_authenticator: "1. Add %{site} to your authenticator app"
+        qr_caption: "Scan this code with your authenticator app."
+        manual_key: "Can't scan it? Enter this key instead:"
+        code_label: "Code shown in the app"
+        step_password: "2. Choose a password"
+        current_password_label: "Current password"
+        new_password_label: "New password (at least 12 characters)"
+        confirmation_label: "Repeat the password"
+        submit: "Save password and authenticator"
+        back: "Back"
+      create:
+        scan_again: "Please scan the code again."
+        wrong_current_password: "Your current password was not correct."
+        notice: "Password and authenticator app are set up."
+      destroy:
+        notice: "Password sign-in removed. Use your passkey to sign in."
+        alert: "Add a passkey before removing your password."
+    securities:
+      show:
+        title: "Account security"
+        signed_in_as: "Signed in as %{name} (%{email}), %{role}."
+        passkeys_heading: "Passkeys"
+        name: "Name"
+        added: "Added"
+        last_used: "Last used"
+        actions: "Actions"
+        rename: "Rename"
+        time_ago: "%{time} ago"
+        never_used: "Never"
+        remove: "Remove"
+        remove_confirm: "Remove the passkey “%{name}”?"
+        last_passkey: "Your last passkey can't be removed."
+        no_passkeys: "You have no passkeys yet."
+        fallback_heading: "Password and authenticator app"
+        fallback_enabled: "You can also sign in with your password and a code from your authenticator app."
+        change_fallback: "Change password and authenticator"
+        remove_fallback: "Stop using a password"
+        remove_fallback_confirm: "Remove your password and authenticator? You will need your passkey to sign in."
+        fallback_not_set_up: "Not set up."
+        set_up_fallback: "Set up a password and authenticator app"
+        passkey_only: "Your account must sign in with a passkey. Password sign-in is not available."
+        sign_out: "Sign out"
+    setups:
+      show:
+        title: "Set up sign-in"
+        heading: "Set up how you sign in"
+        passkey_required_admin: "As an administrator you must sign in with a passkey. Add one now to continue."
+        passkey_required_guardian: "As an icon guardian you must sign in with a passkey. Add one now to continue."
+        choose: >-
+          Add a passkey (recommended), or set a password together with an
+          authenticator app. You need one of these before you can continue.
+        fallback_heading: "No passkey-capable device?"
+        fallback_link: "Use a password and an authenticator app instead"
+        sign_out: "Sign out"
+
+  activerecord:
+    models:
+      user: "User"
+      invitation: "Invitation"
+      passkey_credential: "Passkey"
+      session: "Session"
+      site_setting: "Site settings"
+    attributes:
+      user:
+        name: "Name"
+        title: "Title"
+        email_address: "Email address"
+        role: "Role"
+        password: "Password"
+        password_confirmation: "Password confirmation"
+        disabled_at: "Disabled at"
+        auth_exception: "Password sign-in exception"
+        auth_exception_reason: "Exception reason"
+        auth_exception_granted_by: "Exception granted by"
+        auth_exception_granted_by_id: "Exception granted by"
+        invited_by: "Invited by"
+        invited_by_id: "Invited by"
+        otp_enabled_at: "Authenticator app added"
+      invitation:
+        name: "Name"
+        email_address: "Email address"
+        role: "Role"
+        icon: "Icon"
+        icon_id: "Icon"
+        parish: "Parish"
+        parish_id: "Parish"
+        locale: "Language"
+        invited_by: "Invited by"
+        invited_by_id: "Invited by"
+        expires_at: "Expires"
+        accepted_at: "Accepted"
+      passkey_credential:
+        nickname: "Name"
+        user: "User"
+        user_id: "User"
+        external_id: "Credential ID"
+      site_setting:
+        geocoding_enabled: "Automatic location lookup"
+        geocoding_disabled_reason: "Reason"
+    errors:
+      models:
+        user:
+          attributes:
+            base:
+              otp_mismatch: "That authenticator code didn't match. Check your device's clock and try again."
+            password:
+              too_short:
+                one: "must be at least %{count} character"
+                other: "must be at least %{count} characters"
+            password_confirmation:
+              mismatch: "doesn't match the password"
+            auth_exception_reason:
+              blank: "can't be blank"
+        invitation:
+          attributes:
+            base:
+              not_allowed: "You are not allowed to send invitations"
+            role:
+              priest_only: "must be priest when invited by a guardian"
+            parish:
+              required_by_guardian: "must be chosen when invited by a guardian"
+            icon:
+              admin_only: "can only be granted by an administrator"
+              guardians_only: "can only be granted to guardians"
+            email_address:
+              disabled_account: "belongs to a disabled account; an administrator must re-enable it first"
+              admin_only_reinvite: "belongs to an account only an administrator can re-invite"
+        site_setting:
+          attributes:
+            geocoding_disabled_reason:
+              blank: "is required to turn the lookup off"

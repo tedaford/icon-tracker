@@ -67,14 +67,14 @@ class PasswordLoginTest < ActionDispatch::IntegrationTest
     post session_path, params: { email_address: @priest.email_address, password: PASSWORD }
 
     assert_redirected_to new_session_path
-    assert_equal Authentication::GENERIC_FAILURE, flash[:alert]
+    assert_equal Authentication.generic_failure, flash[:alert]
   end
 
   test "unknown emails get the same generic error" do
     post session_path, params: { email_address: "nobody@example.org", password: PASSWORD }
 
     assert_redirected_to new_session_path
-    assert_equal Authentication::GENERIC_FAILURE, flash[:alert]
+    assert_equal Authentication.generic_failure, flash[:alert]
   end
 
   test "an admin without an exception cannot use a password, even with a digest and TOTP" do
@@ -84,7 +84,7 @@ class PasswordLoginTest < ActionDispatch::IntegrationTest
 
     post session_path, params: { email_address: admin.email_address, password: PASSWORD }
     assert_redirected_to new_session_path
-    assert_equal Authentication::GENERIC_FAILURE, flash[:alert]
+    assert_equal Authentication.generic_failure, flash[:alert]
 
     post session_totp_path, params: { code: current_totp(secret) }
     assert_redirected_to new_session_path
@@ -117,7 +117,7 @@ class PasswordLoginTest < ActionDispatch::IntegrationTest
 
     post session_path, params: { email_address: @priest.email_address, password: PASSWORD }
     assert_redirected_to new_session_path
-    assert_equal Authentication::GENERIC_FAILURE, flash[:alert]
+    assert_equal Authentication.generic_failure, flash[:alert]
   end
 
   test "the session is reset on sign-in" do

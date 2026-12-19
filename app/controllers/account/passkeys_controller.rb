@@ -27,7 +27,7 @@ class Account::PasskeysController < ApplicationController
     credential.verify(challenge, user_verification: true)
     PasskeyCredential.register!(user: Current.user, webauthn_credential: credential, nickname: params[:nickname])
 
-    flash[:notice] = "Passkey added."
+    flash[:notice] = t(".notice")
     render json: { redirect_to: account_security_url }
   rescue *PASSKEY_INPUT_ERRORS, ActiveRecord::RecordInvalid
     render_failure
@@ -35,18 +35,18 @@ class Account::PasskeysController < ApplicationController
 
   def update
     if @passkey.update(nickname: params.expect(passkey_credential: [ :nickname ])[:nickname])
-      redirect_to account_security_path, notice: "Passkey renamed."
+      redirect_to account_security_path, notice: t(".notice")
     else
-      redirect_to account_security_path, alert: "A passkey needs a name of up to 60 characters."
+      redirect_to account_security_path, alert: t(".alert")
     end
   end
 
   def destroy
     if Current.user.can_remove_passkey?
       @passkey.destroy
-      redirect_to account_security_path, notice: "Passkey removed."
+      redirect_to account_security_path, notice: t(".notice")
     else
-      redirect_to account_security_path, alert: "Your account requires a passkey, so you can't remove the last one."
+      redirect_to account_security_path, alert: t(".alert")
     end
   end
 
@@ -56,6 +56,6 @@ class Account::PasskeysController < ApplicationController
     end
 
     def render_failure
-      render json: { error: "That passkey couldn't be registered. Please try again." }, status: :unprocessable_content
+      render json: { error: t("account.passkeys.create.failure") }, status: :unprocessable_content
     end
 end
