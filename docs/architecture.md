@@ -482,6 +482,19 @@ passkey relying-party name and the authenticator-app label
 still Icon Tracker: when the names differ, the footer says "<site> runs Icon
 Tracker, free software under the GNU AGPL…".
 
+## Time zone
+
+`TIME_ZONE` (optional, default `UTC`) sets `config.time_zone`
+(`config/application.rb`). It takes a Rails zone name such as
+`Eastern Time (US & Canada)` or an IANA name such as `America/New_York`; an
+unknown name stops the app at boot (`IconTracker.time_zone_from_env`) rather
+than quietly falling back to UTC. It matters for the privacy rule: the
+"Publish details at" time people type in `/manage` is read in this zone (the
+form names it), and "today" for upcoming, current and past visits
+(`Date.current`, `VisitSerializer#timing`) follows it. Times are stored in
+UTC, `/manage` shows them with the zone's abbreviation, and the JSON always
+gives `details_public_at` in UTC (`…Z`).
+
 ## Main files to read
 
 | File | Why |

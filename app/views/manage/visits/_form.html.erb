@@ -61,7 +61,7 @@
     <%= form.datetime_field :details_public_at, aria: { describedby: "visit_details_public_at_hint" } %>
     <span class="hint" id="visit_details_public_at_hint">
       Until this time the public sees only the dates and city/region. Leave blank to publish details immediately.
-      Times are in <%= Time.zone.name %>.
+      Times are in <%= time_zone_label %>.
     </span>
   </div>
 
