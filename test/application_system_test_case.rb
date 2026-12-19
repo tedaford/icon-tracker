@@ -23,6 +23,9 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   setup do
     @webauthn_origins = WebAuthn.configuration.allowed_origins
     WebAuthn.configuration.allowed_origins = [ "http://localhost:#{Capybara.current_session.server.port}" ]
+    # The browser is reused between tests; drop console messages left by
+    # the previous one so browser_console_errors only sees this test's.
+    browser_console_errors
   end
 
   teardown do

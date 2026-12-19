@@ -92,9 +92,6 @@ jobs:
       - name: Lint code for consistent style
         run: bin/rubocop -f github
 
-  # There are no system tests (test/system) yet, so there is no system-test
-  # job. When some exist, add a job running `bin/rails test:system` and add it
-  # to the required checks.
   test:
     name: test
     runs-on: ubuntu-latest
@@ -120,6 +117,41 @@ jobs:
 
       - name: Check that seeds load
         run: bin/rails db:seed:replant
+
+  # Browser tests (test/system): headless Chrome drives the JavaScript,
+  # including real passkey ceremonies with a virtual authenticator, the map
+  # and the embed. Runner images ship Chrome; Selenium Manager fetches the
+  # matching driver.
+  system_test:
+    name: system_test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      RAILS_ENV: test
+    steps:
+      - name: Install packages
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips
+
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Run browser tests
+        run: bin/rails db:test:prepare test:system
+
+      - name: Keep screenshots of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: system-test-screenshots
+          path: tmp/screenshots
+          if-no-files-found: ignore
 
   # Builds the production image (without pushing it) on the same architecture
   # as the server, then boots it with dummy production settings and checks that

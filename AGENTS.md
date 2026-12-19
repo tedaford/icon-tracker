@@ -61,7 +61,8 @@ env RAILS_ENV=test bin/rails db:seed:replant
 GitHub CI (`.github/workflows/ci.yml`) runs the same checks as four jobs,
 all required on `main`: `scan_ruby` (Brakeman, bundler-audit), `scan_js`
 (importmap audit), `lint` (RuboCop) and `test` (`bin/rails db:test:prepare
-test`, then the seed check). There are no system tests yet. A fifth job,
+test`, then the seed check). `system_test` runs the browser tests in
+headless Chrome (`bin/rails test:system`); it is not required yet. A sixth job,
 `docker_build`, builds and boots the production image; it is not required
 yet.
 
@@ -222,6 +223,13 @@ test/test_helpers/       session_test_helper.rb, env_test_helper.rb
   test and restore it afterwards (see `testimonies_controller_test.rb`);
   never call the network.
 - Tests run in parallel; do not depend on test order or shared global state.
+- Browser tests live in `test/system` (`bin/rails test:system`, not part of
+  `bin/rails test`). `ApplicationSystemTestCase` runs headless Chrome at
+  `http://localhost:<port>` and points WebAuthn's allowed origin there.
+  `add_virtual_authenticator` gives the browser a passkey store for real
+  ceremonies (`user_consenting: false` makes prompts fail);
+  `browser_console_errors` returns console errors (CSP violations included)
+  since the last call. Browser tests must never touch the network.
 
 ## Commits and pull requests
 
