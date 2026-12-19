@@ -1,7 +1,12 @@
 module IconsHelper
   EMBED_SCRIPT_PATH = "/embed/v1.js".freeze
 
-  # Public site key, only when Turnstile is fully configured.
+# Public site key, only when Turnstile is fully configured.
+# Links out of the embed name its language only when the parish chose one
+# in the snippet (?locale=); otherwise the full site works it out itself
+# from the visitor's browser, and no language cookie gets set for them.
+def embed_link_locale = locale_explicit? ? { locale: I18n.locale } : {}
+
   def turnstile_site_key
     TurnstileVerification.site_key if TurnstileVerification.enabled?
   end

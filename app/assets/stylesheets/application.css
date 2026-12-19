@@ -568,3 +568,8 @@ details[open] > summary { margin-bottom: 0.5rem; }
 .language-switcher a { color: var(--ink-soft); }
 .language-switcher a:hover { color: var(--accent); }
 .language-switcher [aria-current] { color: var(--ink); font-weight: 600; }
+
+/* The embed snippet's language choice (icons/_embed_snippets.html.erb) */
+.embed-language ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0 0 0.25rem; padding: 0; }
+.embed-language li { max-width: none; }
+.embed-language a[aria-current="page"] { font-weight: 600; color: var(--ink); text-decoration: none; }

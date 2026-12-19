@@ -52,7 +52,10 @@ as written, in whatever language their author used.
 - Plurals: English needs `one` and `other`; Russian needs `one`, `few`,
   `many` and `other` (1 ключ, 2 ключа, 5 ключей, 1,5 ключа).
 - Dates: `l(date, format: :visit_day)` and `Visit#date_range_label`, never
-  `strftime` with month names.
+  `strftime` with month names. A month on its own ("December 2026") uses
+  `date.standalone_month_names` (Russian «декабрь», not «декабря»).
+- The icon page's "Embed this" section takes `?embed_locale=` to choose the
+  language written into the snippets it shows.
 
 `test/i18n/locale_files_test.rb` checks that every English file has a
 Russian twin with the same keys and placeholders. Development and test raise

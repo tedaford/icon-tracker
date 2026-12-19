@@ -8,7 +8,7 @@
   <%= link_to t(".preview"), embed_icon_path(icon, locale: embed_locale) %>.
 </p>
 
-<nav class="manage-filter embed-language" aria-labelledby="embed-language-<%= icon.slug %>">
+<nav class="embed-language" aria-labelledby="embed-language-<%= icon.slug %>">
   <p id="embed-language-<%= icon.slug %>"><strong><%= t(".language_label") %></strong></p>
   <ul>
     <% [ nil, *I18n.available_locales ].each do |choice| %>

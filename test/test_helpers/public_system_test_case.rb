@@ -68,9 +68,9 @@ class PublicSystemTestCase < ApplicationSystemTestCase
   # stops). An empty box, a hidden map or an error all fail this.
   MAP_LOAD_TIMEOUT = 15
 
-  def assert_map_loaded
+  def assert_map_loaded(play: "Play journey")
     assert_selector "section[data-controller=map]:not([hidden]) canvas.maplibregl-canvas", wait: MAP_LOAD_TIMEOUT
-    assert_button "Play journey", wait: MAP_LOAD_TIMEOUT
+    assert_button play, wait: MAP_LOAD_TIMEOUT
   end
 
   # prefers-reduced-motion: the journey jumps between stops instead of flying.

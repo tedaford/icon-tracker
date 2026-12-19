@@ -86,8 +86,7 @@ class MapTest < PublicSystemTestCase
   test "the journey plays in Russian, with Russian dates and MapLibre's controls in Russian" do
     emulate_reduced_motion do
       visit icon_path(@icon, locale: "ru")
-      assert_selector "section[data-controller=map]:not([hidden]) canvas.maplibregl-canvas", wait: MAP_LOAD_TIMEOUT
-      assert_button "Показать путь", wait: MAP_LOAD_TIMEOUT
+      assert_map_loaded(play: "Показать путь")
 
       assert_selector ".maplibregl-ctrl-zoom-in[title='Приблизить']"
       assert_selector ".maplibregl-ctrl-attrib", text: "© участники OpenStreetMap"

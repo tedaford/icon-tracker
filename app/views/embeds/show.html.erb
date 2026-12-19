@@ -3,7 +3,7 @@
 
 <header class="embed-header">
   <%# Links out carry this embed's language, so the visitor lands in it. %>
-  <h1><%= link_to name, icon_url(@icon, locale: I18n.locale), target: "_blank", rel: "noopener", lang: icon_text_lang(@icon, :name) %></h1>
+  <h1><%= link_to name, icon_url(@icon, **embed_link_locale), target: "_blank", rel: "noopener", lang: icon_text_lang(@icon, :name) %></h1>
   <p><%= t(".upcoming") %></p>
 </header>
 
@@ -37,7 +37,7 @@
 <% end %>
 
 <footer class="embed-footer">
-  <p><%= link_to t(".full_schedule"), icon_url(@icon, locale: I18n.locale), target: "_blank", rel: "noopener" %></p>
+  <p><%= link_to t(".full_schedule"), icon_url(@icon, **embed_link_locale), target: "_blank", rel: "noopener" %></p>
   <%# This embed in each language, inside the frame (no new tab), keeping
       ?map=1. Like the site's header switcher, but no cookie: the embed
       never remembers a choice. %>

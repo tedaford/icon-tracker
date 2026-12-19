@@ -23,7 +23,7 @@ class LanguageSwitcherTest < PublicSystemTestCase
     assert_selector "#upcoming-heading", text: "Предстоящие посещения"
     assert_equal "ru", html_lang
     assert_no_current_path(/locale=/)
-    assert_russian_map_loaded
+    assert_map_loaded(play: "Показать путь")
 
     within(".language-switcher") { click_on "English" }
     assert_selector "#upcoming-heading", text: "Upcoming visits"
@@ -44,7 +44,7 @@ class LanguageSwitcherTest < PublicSystemTestCase
     assert_selector ".embed-header p", text: /\AПредстоящие посещения\z/i
     assert_equal "ru", html_lang
     assert_current_path embed_icon_path(@icon, locale: "ru", map: 1)
-    assert_russian_map_loaded
+    assert_map_loaded(play: "Показать путь")
     assert_selector "a[target=_blank][href$='/icons/pokrov?locale=ru']", text: "Полное расписание, история и свидетельства"
 
     # The embed sets no cookie: the main site still follows the browser.
@@ -58,8 +58,4 @@ class LanguageSwitcherTest < PublicSystemTestCase
   def html_lang = evaluate_script("document.documentElement.lang")
 
   # assert_map_loaded, with the play button in Russian.
-  def assert_russian_map_loaded
-    assert_selector "section[data-controller=map]:not([hidden]) canvas.maplibregl-canvas", wait: MAP_LOAD_TIMEOUT
-    assert_button "Показать путь", wait: MAP_LOAD_TIMEOUT
-  end
 end

@@ -234,7 +234,7 @@ its visitors informed.
 The simplest way is to paste a short piece of code into your website:
 
 ```html
-<iframe src="https://levkas.org/embed/icons/pokrov"
+<iframe src="https://icons.example.org/embed/icons/pokrov"
   title="Upcoming visits: Pokrov Icon of the Theotokos"
   width="100%" height="480" loading="lazy"
   style="border:0;max-width:100%"
@@ -248,7 +248,7 @@ The simplest way is to paste a short piece of code into your website:
   privacy rule: visits whose details are not public yet show only their
   dates, status and city. Cancelled visits are never listed.
 - To add a small map above the list, put `?map=1` at the end of the address
-  (`https://levkas.org/embed/icons/pokrov?map=1`) and give the window about
+  (`https://icons.example.org/embed/icons/pokrov?map=1`) and give the window about
   320 pixels more height.
 
 **Language.** The window can show the schedule in English or in Russian. It
