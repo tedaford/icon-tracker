@@ -8,6 +8,41 @@ class InvitationTest < ActiveSupport::TestCase
     assert_equal invitation, Invitation.find_pending_by_token(invitation.token)
   end
 
+  test "the email language is one of the interface languages, English by default" do
+    invitation = Invitation.new(name: "X", email_address: "x@example.org", invited_by: users(:admin))
+    assert_equal "en", invitation.locale
+    assert invitation.valid?
+
+    invitation.locale = "ru"
+    assert invitation.valid?
+
+    invitation.locale = "de"
+    assert_not invitation.valid?
+    assert invitation.errors[:locale].any?
+  end
+
+  test "a guardian's limits are explained in Russian" do
+    invitation = Invitation.new(name: "X", email_address: "x@example.org", role: "guardian",
+      icon: icons(:pokrov), invited_by: users(:guardian))
+
+    I18n.with_locale(:ru) do
+      assert_not invitation.valid?
+      assert_includes invitation.errors.full_messages, "Роль может быть только «священник», если приглашает хранитель иконы"
+      assert_includes invitation.errors.full_messages, "Икона может назначить только администратор"
+      assert_includes invitation.errors.full_messages, "Приход нужно выбрать, если приглашает хранитель иконы"
+    end
+  end
+
+  test "the scope label uses the icon's Russian name in Russian" do
+    icons(:pokrov).update!(name_ru: "Покровская икона Божией Матери")
+    invitation = Invitation.new(icon: icons(:pokrov), parish: parishes(:st_nicholas))
+
+    assert_equal "#{icons(:pokrov).name}, #{parishes(:st_nicholas).name}", invitation.scope_label
+    assert_equal "Покровская икона Божией Матери, #{parishes(:st_nicholas).name}",
+      I18n.with_locale(:ru) { invitation.scope_label }
+    assert_equal "Без иконы и прихода", I18n.with_locale(:ru) { Invitation.new.scope_label }
+  end
+
   test "expired invitations are not found" do
     invitation = invitations(:pending_priest)
     invitation.update!(expires_at: 1.minute.ago)

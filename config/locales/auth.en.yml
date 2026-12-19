@@ -139,6 +139,88 @@ en:
         fallback_link: "Use a password and an authenticator app instead"
         sign_out: "Sign out"
 
+  invitations:
+    no_scope: "No icon or parish scope"
+    # "...to join as a priest": the role inside a sentence.
+    as_role:
+      admin: "as an admin"
+      guardian: "as a guardian"
+      priest: "as a priest"
+    index:
+      title: "Invitations"
+      heading: "Pending invitations"
+      invite: "Invite someone"
+      name: "Name"
+      email: "Email"
+      role: "Role"
+      scope: "Scope"
+      language: "Language"
+      invited_by: "Invited by"
+      expires: "Expires"
+      actions: "Actions"
+      revoke: "Revoke"
+      revoke_confirm: "Revoke the invitation to %{email}?"
+      none: "No pending invitations."
+    new:
+      title: "Invite someone"
+      intro: >-
+        The invitation link is emailed to them and is valid for 7 days. Inviting
+        someone who already has an account replaces their passkeys and password
+        once they accept, which is how a lost device is recovered.
+      errors_heading: "The invitation couldn't be sent:"
+      who: "Who"
+      name_label: "Name (as it should appear, without title)"
+      email_label: "Email address"
+      locale_label: "Language of the invitation email"
+      role_legend: "Role and responsibilities"
+      priest_only_html: "They will be invited as a <strong>priest</strong>."
+      icon_label: "Icon they look after (makes them a steward)"
+      parish_label: "Parish they serve"
+      none: "None"
+      choose_parish: "Choose a parish"
+      submit: "Send invitation"
+      back: "Back to invitations"
+    create:
+      notice: "Invitation sent to %{email}."
+    destroy:
+      notice: "Invitation to %{email} revoked."
+
+  invitation_acceptances:
+    invalid: "This invitation link is invalid or has expired. Ask for a new one."
+    show:
+      title: "Accept invitation"
+      heading: "Welcome to %{site}"
+      invited_html: "%{inviter} invited %{name} (%{email}) to join %{role}."
+      scope: "You will be able to help with: %{assignment}."
+      next_steps: >-
+        After accepting you will set up a passkey (or, where allowed, a password
+        with an authenticator app). If you already had an account, its old
+        passkeys and password stop working.
+      accept: "Accept invitation"
+    create:
+      notice: "Welcome, %{name}. Now set up how you will sign in."
+      alert: "This invitation can no longer be used. Ask for a new one."
+
+  invitation_mailer:
+    invite:
+      subject: "You're invited to %{site}"
+      greeting: "Dear %{name},"
+      invited: >-
+        %{inviter} has invited you to help keep the schedule of icon visits up
+        to date on %{site}, %{role}.
+      invited_with_scope: >-
+        %{inviter} has invited you to help keep the schedule of icon visits up
+        to date on %{site}, %{role} for %{assignment}.
+      accept: "Accept your invitation"
+      accept_intro: "Accept your invitation:"
+      expiry: "This link works once and expires on %{date}."
+      next_steps: >-
+        After accepting you will set up a passkey (or, where allowed, a password
+        with an authenticator app) to sign in.
+      unexpected: >-
+        If you were not expecting this invitation, you can ignore this email.
+        Please do not forward it: the link signs in whoever opens it.
+
   activerecord:
     models:
       user: "User"
