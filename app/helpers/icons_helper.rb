@@ -7,7 +7,7 @@ module IconsHelper
   end
 
   def status_badge(status)
-    tag.span(status.to_s.humanize, class: "badge badge--#{status}")
+    tag.span(t("statuses.#{status}"), class: "badge badge--#{status}")
   end
 
   # Plain text from the database, paragraphs kept, all markup escaped.

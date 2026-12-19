@@ -12,6 +12,9 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1280, 900 ] do |options|
     options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
+    # The tests expect English unless they ask for Russian (?locale=ru);
+    # pin the browser's Accept-Language whatever the machine's locale.
+    options.add_argument("--lang=en-US")
     # WebGL 2 in software: MapLibre needs it, headless Chrome has none by
     # default, and CI machines have no GPU.
     options.add_argument("--use-angle=swiftshader")
