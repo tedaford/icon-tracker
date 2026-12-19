@@ -128,12 +128,14 @@ fresh invitation from the console and accept it:
 bin/rails runner '
   user = User.find_by!(email_address: "dev@example.org")
   inv = Invitation.create!(email_address: user.email_address, name: user.name,
-                           role: user.role, invited_by: user)
-  puts "http://localhost:3000/invitations/accept?token=#{inv.token}"'
+                           role: user.role, invited_by: user, locale: "en")
+  puts "http://localhost:3000/invitations/accept?locale=#{inv.locale}&token=#{inv.token}"'
 ```
 
 Open the printed link, accept, and set up a passkey (on `localhost:3000`) or a
-password plus an authenticator app. Accepting an invitation for an existing
+password plus an authenticator app. With `locale: "ru"` instead, the
+invitation (its email and the link) is in Russian, so the invitee sees the
+site in Russian from the start. Accepting an invitation for an existing
 account wipes its old credentials, so this also works as a reset. To try
 another role, run the same command with that user's email; the seed admin
 (`dev@example.org`) can be the inviter for any of them.

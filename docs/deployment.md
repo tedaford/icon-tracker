@@ -275,18 +275,22 @@ created directly and then invites themselves. Accepting that invitation signs
 them in and takes them to passkey setup.
 
 Open a console on the server with `bin/deploy console` (or
-[without Kamal](#without-kamal)) and run, with your own name and address:
+[without Kamal](#without-kamal)) and run, with your own name and address and
+your language (`locale: "en"` for English, `"ru"` for Russian):
 
 ```ruby
 admin = User.create!(email_address: "you@example.org", name: "Your Name", role: "admin")
 invitation = Invitation.create!(email_address: admin.email_address, name: admin.name,
-                                role: "admin", invited_by: admin)
+                                role: "admin", invited_by: admin, locale: "ru")
 
 # Either email the link (this also tests SMTP):
 InvitationMailer.with(invitation:, token: invitation.token).invite.deliver_now
 # or print it:
-puts "https://#{ENV.fetch("APP_HOST")}/invitations/accept?token=#{invitation.token}"
+puts "https://#{ENV.fetch("APP_HOST")}/invitations/accept?locale=#{invitation.locale}&token=#{invitation.token}"
 ```
+
+The email is written in the invitation's language, and the link (emailed or
+printed) opens the site in it.
 
 Then:
 
