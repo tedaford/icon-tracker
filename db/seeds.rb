@@ -35,17 +35,22 @@ PLACEHOLDER_SUMMARY = "Placeholder text. The guardian of this icon will replace 
 
 PLACEHOLDER_HISTORY = "Placeholder text. The history of this icon has not been written yet."
 
-def seed_icon(slug, **attributes)
+def seed_icon(slug, name_ru:, **attributes)
   Icon.find_or_create_by!(slug:) do |icon|
-    icon.assign_attributes(summary: PLACEHOLDER_SUMMARY, history: PLACEHOLDER_HISTORY, **attributes)
+    icon.assign_attributes(summary: PLACEHOLDER_SUMMARY, history: PLACEHOLDER_HISTORY, name_ru:, **attributes)
+  end.tap do |icon|
+    # Databases seeded before icons had Russian names get them now.
+    icon.update!(name_ru:) if icon.name_ru.blank?
   end
 end
 
-pokrov = seed_icon "pokrov", name: "Pokrov Icon of the Theotokos", published: true,
+pokrov = seed_icon "pokrov", name: "Pokrov Icon of the Theotokos", name_ru: "Покровская икона Божией Матери",
+  published: true,
   feast_days: "Placeholder: the guardian will list the feast days.",
   public_contact: "Placeholder: guardian contact (e.g. icon@example.org)"
-seed_icon "iveron", name: "Iveron Icon of the Theotokos", published: false
-seed_icon "kursk-root", name: "Kursk Root Icon of the Theotokos", published: false
+seed_icon "iveron", name: "Iveron Icon of the Theotokos", name_ru: "Иверская икона Божией Матери", published: false
+seed_icon "kursk-root", name: "Kursk Root Icon of the Theotokos",
+  name_ru: "Курская Коренная икона Божией Матери «Знамение»", published: false
 
 IconStewardship.find_or_create_by!(user: guardian, icon: pokrov)
 
@@ -83,12 +88,19 @@ def seed_visit(icon:, parish:, starts_in:, days:, **attributes)
     visit.starts_on = starts_in.from_now.to_date
     visit.ends_on = visit.starts_on + days
     visit.assign_attributes(attributes)
+  end.tap do |visit|
+    # Databases seeded when a blank publish time still meant "public".
+    if visit.details_public_at.nil? && attributes[:details_public_at]
+      visit.update!(details_public_at: attributes[:details_public_at])
+    end
   end
 end
 
 past = seed_visit icon: pokrov, parish: st_seraphim, starts_in: -45.days, days: 1, status: "confirmed",
+  details_public_at: 60.days.ago,
   schedule: "Saturday: Vigil at 6 pm\nSunday: Divine Liturgy at 9 am, Akathist after"
 seed_visit icon: pokrov, parish: st_nicholas, starts_in: 12.days, days: 2, status: "confirmed",
+  details_public_at: 1.day.ago,
   schedule: "Friday: Akathist at 7 pm\nSaturday: Vigil at 6 pm\nSunday: Divine Liturgy at 9:30 am",
   notes: "Parking is available behind the church."
 # Details stay hidden until a week before the visit: the public sees only

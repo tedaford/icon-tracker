@@ -15,6 +15,8 @@ class IconSerializer
       name: icon.name,
       summary: icon.summary.presence,
       feast_days: icon.feast_days.presence,
+      # The guardian's text in other languages, e.g. { "ru": { "name": ... } }.
+      translations: icon.translations,
       url: urls.icon_url(icon),
       json_url: urls.icon_url(icon, format: :json),
       embed_url: urls.embed_icon_url(icon),

@@ -2,24 +2,28 @@
   <table>
     <thead>
       <tr>
-        <th scope="col">When</th>
-        <th scope="col">What</th>
-        <th scope="col">By</th>
-        <th scope="col">Changes</th>
+        <th scope="col"><%= t(".when") %></th>
+        <th scope="col"><%= t(".what") %></th>
+        <th scope="col"><%= t(".by") %></th>
+        <th scope="col"><%= t(".changes") %></th>
       </tr>
     </thead>
     <tbody>
       <% versions.each do |version| %>
+        <% model = version.item_type.safe_constantize %>
         <tr>
           <td><%= l version.created_at, format: :short %></td>
-          <td><%= version.event %> <%= version.item_type.underscore.humanize(capitalize: false) %> #<%= version.item_id %></td>
-          <td><%= actors[version.whodunnit]&.display_name || (version.whodunnit.present? ? "User ##{version.whodunnit}" : "System") %></td>
+          <td>
+            <%= t(".item", event: t(".events.#{version.event}", default: version.event),
+                  model: (model&.model_name&.human || version.item_type.underscore.humanize).downcase, id: version.item_id) %>
+          </td>
+          <td><%= actors[version.whodunnit]&.display_name || (version.whodunnit.present? ? t(".user_id", id: version.whodunnit) : t(".system")) %></td>
           <td>
             <% changes = version.changeset.except("updated_at", "created_at") %>
             <% if changes.any? %>
               <ul>
                 <% changes.each do |attribute, (before, after)| %>
-                  <li><%= attribute.humanize %>: <%= before.inspect %> → <%= after.inspect %></li>
+                  <li><%= model&.human_attribute_name(attribute) || attribute.humanize %>: <%= before.inspect %> → <%= after.inspect %></li>
                 <% end %>
               </ul>
             <% end %>
@@ -29,5 +33,5 @@
     </tbody>
   </table>
 <% else %>
-  <p>No recorded changes.</p>
+  <p><%= t(".none") %></p>
 <% end %>

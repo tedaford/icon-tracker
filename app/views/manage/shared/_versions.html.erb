@@ -1,34 +1,34 @@
 <%# locals: (versions:) %>
 <section class="section versions" aria-labelledby="version-history">
-  <h2 id="version-history" class="section-title">Recent changes</h2>
+  <h2 id="version-history" class="section-title"><%= t(".title") %></h2>
   <% if versions.any? %>
     <% authors = version_authors(versions) %>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th scope="col">When</th>
-            <th scope="col">Who</th>
-            <th scope="col">Event</th>
-            <th scope="col">Changes</th>
+            <th scope="col"><%= t(".when") %></th>
+            <th scope="col"><%= t(".who") %></th>
+            <th scope="col"><%= t(".event") %></th>
+            <th scope="col"><%= t(".changes") %></th>
           </tr>
         </thead>
         <tbody>
           <% versions.each do |version| %>
             <tr>
-              <td><%= time_tag version.created_at, version.created_at.strftime("%Y-%m-%d %H:%M %Z") %></td>
+              <td><%= time_tag version.created_at, l(version.created_at, format: :manage) %></td>
               <td><%= version_author(version, authors) %></td>
-              <td><%= version.event.humanize %></td>
+              <td><%= version_event(version) %></td>
               <td>
                 <% changes = version_changes(version) %>
                 <% if changes.any? %>
                   <ul class="version-changes">
                     <% changes.each do |attribute, old_value, new_value| %>
-                      <li><code><%= attribute %></code>: <%= version_value(old_value) %> &rarr; <%= version_value(new_value) %></li>
+                      <li><%= tag.span(version_attribute_name(version, attribute), title: attribute) %>: <%= version_value(old_value) %> &rarr; <%= version_value(new_value) %></li>
                     <% end %>
                   </ul>
                 <% else %>
-                  <span class="muted">No field changes recorded</span>
+                  <span class="muted"><%= t(".no_field_changes") %></span>
                 <% end %>
               </td>
             </tr>
@@ -37,6 +37,6 @@
       </table>
     </div>
   <% else %>
-    <p class="muted">No changes recorded yet.</p>
+    <p class="muted"><%= t(".empty") %></p>
   <% end %>
 </section>

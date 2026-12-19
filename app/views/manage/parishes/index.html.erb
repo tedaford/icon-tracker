@@ -1,10 +1,10 @@
-<% content_for :title, "Parishes · Manage" %>
+<% content_for :title, t(".page_title") %>
 
 <%= render "manage/shared/nav" %>
 
 <header class="page-header">
-  <h1>Parishes</h1>
-  <%= link_to "New parish", new_manage_parish_path, class: "button" %>
+  <h1><%= t(".title") %></h1>
+  <%= link_to t(".new_parish"), new_manage_parish_path, class: "button" %>
 </header>
 
 <% if @parishes.any? %>
@@ -12,11 +12,11 @@
     <table>
       <thead>
         <tr>
-          <th scope="col">Name</th>
-          <th scope="col">Jurisdiction</th>
-          <th scope="col">Location</th>
-          <th scope="col">Map</th>
-          <th scope="col"><span class="visually-hidden">Actions</span></th>
+          <th scope="col"><%= t(".name") %></th>
+          <th scope="col"><%= t(".jurisdiction") %></th>
+          <th scope="col"><%= t(".location") %></th>
+          <th scope="col"><%= t(".map") %></th>
+          <th scope="col"><span class="visually-hidden"><%= t(".actions") %></span></th>
         </tr>
       </thead>
       <tbody>
@@ -28,17 +28,17 @@
             <td id="<%= dom_id(parish, :map) %>">
               <%= geocoding_badge(parish) %>
               <% if parish.location_manual? && !parish.city_location_manual? %>
-                <span class="muted">pin set by hand</span>
+                <span class="muted"><%= t(".pin_set_by_hand") %></span>
               <% end %>
               <% if parish.geocoding_status.in?(%w[partial not_found failed]) && parish.geocoding_message.present? %>
                 <br><span class="muted"><%= parish.geocoding_message %></span>
               <% end %>
             </td>
             <td class="actions">
-              <%= link_to "Edit", edit_manage_parish_path(parish), class: "button button--secondary button--small" %>
-              <%= button_to "Delete", manage_parish_path(parish), method: :delete,
+              <%= link_to t(".edit"), edit_manage_parish_path(parish), class: "button button--secondary button--small" %>
+              <%= button_to t(".delete"), manage_parish_path(parish), method: :delete,
                     class: "button button--danger button--small",
-                    form: { data: { turbo_confirm: "Delete #{parish.name}? This cannot be undone." } } %>
+                    form: { data: { turbo_confirm: t(".confirm_delete", name: parish.name) } } %>
             </td>
           </tr>
         <% end %>
@@ -46,5 +46,5 @@
     </table>
   </div>
 <% else %>
-  <p class="muted">No parishes yet.</p>
+  <p class="muted"><%= t(".empty") %></p>
 <% end %>

@@ -17,7 +17,7 @@ module Manage
       @parish = Parish.new(parish_params)
 
       if @parish.save
-        redirect_to manage_parishes_path, notice: "Parish created."
+        redirect_to manage_parishes_path, notice: t(".notice")
       else
         render :new, status: :unprocessable_entity
       end
@@ -28,7 +28,7 @@ module Manage
 
     def update
       if @parish.update(parish_params)
-        redirect_to manage_parishes_path, notice: "Parish updated."
+        redirect_to manage_parishes_path, notice: t(".notice")
       else
         render :edit, status: :unprocessable_entity
       end
@@ -36,7 +36,7 @@ module Manage
 
     def destroy
       if @parish.destroy
-        redirect_to manage_parishes_path, notice: "Parish deleted.", status: :see_other
+        redirect_to manage_parishes_path, notice: t(".notice"), status: :see_other
       else
         redirect_to manage_parishes_path, alert: @parish.errors.full_messages.to_sentence, status: :see_other
       end

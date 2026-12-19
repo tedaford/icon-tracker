@@ -3,7 +3,7 @@ module Manage
   # Priests edit visits hosted by their own parishes but may not move them
   # to another icon or parish, and may not create or delete visits.
   class VisitsController < BaseController
-    SCHEDULE_ATTRIBUTES = %i[starts_on ends_on status schedule notes details_public_at].freeze
+    SCHEDULE_ATTRIBUTES = %i[starts_on ends_on status schedule notes details_public_at publish_details_now].freeze
     PLACEMENT_ATTRIBUTES = %i[icon_id parish_id].freeze
 
     before_action :require_privileged!, only: %i[new create]
@@ -30,7 +30,7 @@ module Manage
       @visit = Visit.new(attributes)
 
       if @visit.save
-        redirect_to manage_visits_path, notice: "Visit created."
+        redirect_to manage_visits_path, notice: t(".notice")
       else
         load_choices
         render :new, status: :unprocessable_entity
@@ -47,7 +47,7 @@ module Manage
       ensure_manageable_icon!(attributes[:icon_id]) if attributes.key?(:icon_id)
 
       if @visit.update(attributes)
-        redirect_to edit_manage_visit_path(@visit), notice: "Visit updated."
+        redirect_to edit_manage_visit_path(@visit), notice: t(".notice")
       else
         load_choices
         load_versions
@@ -57,7 +57,7 @@ module Manage
 
     def destroy
       @visit.destroy!
-      redirect_to manage_visits_path, notice: "Visit deleted.", status: :see_other
+      redirect_to manage_visits_path, notice: t(".notice"), status: :see_other
     end
 
     private
@@ -66,7 +66,7 @@ module Manage
       @visit = Visit.manageable_by(Current.user).find(params[:id])
       # Captured before any changes so a failed update still shows the
       # stored visit in the page header.
-      @heading = @visit.icon.name
+      @heading = @visit.icon.translated(:name)
       @subheading = "#{@visit.date_range_label} · #{@visit.parish.name}"
     end
 

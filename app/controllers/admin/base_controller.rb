@@ -14,7 +14,7 @@ class Admin::BaseController < ApplicationController
     # account; another admin has to do it.
     def forbid_self_change
       if @user == Current.user
-        redirect_to admin_user_path(@user), alert: "Ask another administrator to change your own account."
+        redirect_to admin_user_path(@user), alert: t("admin.own_account")
       end
     end
 end

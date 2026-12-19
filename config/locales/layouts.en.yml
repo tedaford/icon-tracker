@@ -1,0 +1,20 @@
+en:
+  layouts:
+    application:
+      description: "Schedules of visits of traveling wonderworking Orthodox icons."
+      skip_to_content: "Skip to content"
+      main_navigation: "Main"
+      icons: "Icons"
+      manage: "Manage"
+      invitations: "Invitations"
+      users: "Users"
+      account_security: "Account security"
+      sign_out: "Sign out"
+      sign_in: "Sign in"
+      source_code: "Source code"
+      privacy: "Privacy"
+    language_switcher:
+      label: "Language"
+    software_notice:
+      own: "%{software} is free software under the GNU AGPL, version 3 or later."
+      named: "%{site} runs %{software}, free software under the GNU AGPL, version 3 or later."

@@ -1,10 +1,10 @@
-<% content_for :title, "Traveling icons" %>
+<% content_for :title, t(".title") %>
 
 <header class="page-header">
   <div>
-    <p class="eyebrow">Visits of wonderworking icons</p>
-    <h1>Traveling icons</h1>
-    <p class="muted">Where the icons will be, and where they have been.</p>
+    <p class="eyebrow"><%= t(".eyebrow") %></p>
+    <h1><%= t(".title") %></h1>
+    <p class="muted"><%= t(".lede") %></p>
   </div>
 </header>
 
@@ -15,16 +15,16 @@
         <article class="card icon-card">
           <%= icon_image_tag(icon, variant: :card, class: "icon-card__image", alt: "", loading: "lazy") %>
           <div class="icon-card__body">
-            <h2><%= link_to icon.name, icon_path(icon) %></h2>
-            <% if icon.summary.present? %>
-              <p><%= truncate(icon.summary, length: 220, separator: " ") %></p>
+            <h2><%= link_to icon.translated(:name), icon_path(icon), lang: icon_text_lang(icon, :name) %></h2>
+            <% if (summary = icon.translated(:summary)).present? %>
+              <%= tag.p truncate(summary, length: 220, separator: " "), lang: icon_text_lang(icon, :summary) %>
             <% end %>
             <% next_visit = icon.visits.publicly_listed.upcoming.includes(:parish).first %>
             <p class="muted">
               <% if next_visit %>
-                Next visit: <%= next_visit.public_label %>
+                <%= t(".next_visit", visit: next_visit.public_label) %>
               <% else %>
-                No upcoming visits announced.
+                <%= t(".no_upcoming") %>
               <% end %>
             </p>
           </div>
@@ -33,5 +33,5 @@
     <% end %>
   </ul>
 <% else %>
-  <p>No icons have been published yet.</p>
+  <p><%= t(".none_published") %></p>
 <% end %>

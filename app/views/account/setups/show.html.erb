@@ -1,28 +1,22 @@
-<% content_for :title, "Set up sign-in" %>
+<% content_for :title, t(".title") %>
 
 <main>
-  <h1>Set up how you sign in</h1>
+  <h1><%= t(".heading") %></h1>
 
   <% if @user.passkey_required? %>
-    <p>
-      As <%= @user.admin? ? "an administrator" : "an icon guardian" %> you
-      must sign in with a passkey. Add one now to continue.
-    </p>
+    <p><%= @user.admin? ? t(".passkey_required_admin") : t(".passkey_required_guardian") %></p>
   <% else %>
-    <p>
-      Add a passkey (recommended), or set a password together with an
-      authenticator app. You need one of these before you can continue.
-    </p>
+    <p><%= t(".choose") %></p>
   <% end %>
 
   <%= render "account/passkeys/register" %>
 
   <% if @user.fallback_login_allowed? %>
     <section aria-labelledby="fallback-heading">
-      <h2 id="fallback-heading">No passkey-capable device?</h2>
-      <p><%= link_to "Use a password and an authenticator app instead", new_account_password_path %></p>
+      <h2 id="fallback-heading"><%= t(".fallback_heading") %></h2>
+      <p><%= link_to t(".fallback_link"), new_account_password_path %></p>
     </section>
   <% end %>
 
-  <%= button_to "Sign out", session_path, method: :delete %>
+  <%= button_to t(".sign_out"), session_path, method: :delete %>
 </main>

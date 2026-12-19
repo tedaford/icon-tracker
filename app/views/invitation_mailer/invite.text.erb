@@ -1,10 +1,15 @@
-Dear <%= @invitation.name %>,
+<%= t(".greeting", name: @invitation.name) %>
 
-<%= @inviter.display_name %> has invited you to help keep the schedule of icon visits up to date on <%= site_name %>, as a <%= @invitation.role %><% if @invitation.icon || @invitation.parish %> for <%= @invitation.scope_label %><% end %>.
+<% role = t("invitations.as_role.#{@invitation.role}") -%>
+<% if @invitation.icon || @invitation.parish -%>
+<%= t(".invited_with_scope", inviter: @inviter.display_name, site: site_name, role:, assignment: @invitation.scope_label) %>
+<% else -%>
+<%= t(".invited", inviter: @inviter.display_name, site: site_name, role:) %>
+<% end -%>
 
-Accept your invitation:
+<%= t(".accept_intro") %>
 <%= @accept_url %>
 
-This link works once and expires on <%= l @invitation.expires_at.to_date, format: :long %>. After accepting you will set up a passkey (or, where allowed, a password with an authenticator app) to sign in.
+<%= t(".expiry", date: l(@invitation.expires_at.to_date, format: :long)) %> <%= t(".next_steps") %>
 
-If you were not expecting this invitation, you can ignore this email. Please do not forward it: the link signs in whoever opens it.
+<%= t(".unexpected") %>

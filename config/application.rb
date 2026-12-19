@@ -36,6 +36,12 @@ module IconTracker
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
 
+    # The interface languages. See app/controllers/concerns/localization.rb
+    # and docs/translation.md.
+    config.i18n.available_locales = %i[en ru]
+    config.i18n.default_locale = :en
+    config.i18n.load_path += Dir[Rails.root.join("config/locales/**/*.yml")]
+
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
@@ -56,6 +62,9 @@ module IconTracker
     # passkey and authenticator app labels). The software is still Icon
     # Tracker; the footer says so when the two differ.
     config.x.site_name = ENV["SITE_NAME"].to_s.strip.presence || "Icon Tracker"
+    # Optional: the name shown when the interface is in Russian. Falls back
+    # to SITE_NAME. Passkey and authenticator app labels always use SITE_NAME.
+    config.x.site_name_ru = ENV["SITE_NAME_RU"].to_s.strip.presence
 
     # Active Record Encryption (used for TOTP secrets). Production reads the
     # keys from the environment (Kamal secrets); development and test use

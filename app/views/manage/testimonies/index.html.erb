@@ -1,19 +1,19 @@
-<% content_for :title, "Testimonies · Manage" %>
+<% content_for :title, t(".page_title") %>
 
 <%= render "manage/shared/nav" %>
 
 <header class="page-header">
   <div>
-    <h1>Testimonies</h1>
-    <p class="muted">Pending testimonies are listed first. Contact details are private and never shown publicly.</p>
+    <h1><%= t(".title") %></h1>
+    <p class="muted"><%= t(".intro") %></p>
   </div>
 </header>
 
-<nav aria-label="Filter by status" class="manage-filter">
+<nav aria-label="<%= t(".filter_label") %>" class="manage-filter">
   <ul>
-    <li><%= link_to "All (#{@counts.values.sum})", manage_testimonies_path, aria: { current: (@status.nil? ? "page" : nil) } %></li>
+    <li><%= link_to t(".filter_all", count: @counts.values.sum), manage_testimonies_path, aria: { current: (@status.nil? ? "page" : nil) } %></li>
     <% Testimony::STATUSES.each do |status| %>
-      <li><%= link_to "#{status.humanize} (#{@counts.fetch(status, 0)})", manage_testimonies_path(status: status), aria: { current: (@status == status ? "page" : nil) } %></li>
+      <li><%= link_to t(".filter_status", status: t("statuses.#{status}"), count: @counts.fetch(status, 0)), manage_testimonies_path(status: status), aria: { current: (@status == status ? "page" : nil) } %></li>
     <% end %>
   </ul>
 </nav>
@@ -21,11 +21,12 @@
 <% if @testimonies.any? %>
   <ol class="moderation-list">
     <% @testimonies.each do |testimony| %>
+      <% icon_name = testimony.icon.translated(:name) %>
       <li>
         <article class="card" aria-labelledby="testimony-<%= testimony.id %>-heading">
           <header class="moderation-item__header">
             <h2 id="testimony-<%= testimony.id %>-heading">
-              <%= testimony.icon.name %>
+              <%= icon_name %>
             </h2>
             <%= status_badge(testimony.status) %>
           </header>
@@ -35,47 +36,50 @@
           </div>
 
           <dl>
-            <dt>Visit</dt>
+            <dt><%= t(".visit") %></dt>
             <dd>
               <% if testimony.visit %>
                 <%= testimony.visit.date_range_label %> · <%= testimony.visit.parish.name %>
               <% else %>
-                <span class="muted">Not tied to a visit</span>
+                <span class="muted"><%= t(".no_visit") %></span>
               <% end %>
             </dd>
-            <dt>Display name</dt>
-            <dd><%= testimony.public_attribution %></dd>
-            <dt>Private contact</dt>
-            <dd><%= testimony.contact.presence || tag.span("None given", class: "muted") %></dd>
-            <dt>Consent to publish</dt>
-            <dd><%= testimony.consent_to_publish? ? "Yes" : "No" %></dd>
-            <dt>Submitted</dt>
-            <dd><%= time_tag testimony.created_at, testimony.created_at.strftime("%Y-%m-%d %H:%M %Z") %></dd>
+            <dt><%= t(".display_name") %></dt>
+            <dd><%= testimony.display_name.presence || t(".anonymous") %></dd>
+            <dt><%= t(".private_contact") %></dt>
+            <dd><%= testimony.contact.presence || tag.span(t(".no_contact"), class: "muted") %></dd>
+            <dt><%= t(".consent_to_publish") %></dt>
+            <dd><%= testimony.consent_to_publish? ? t(".yes") : t(".no") %></dd>
+            <dt><%= t(".submitted") %></dt>
+            <dd><%= time_tag testimony.created_at, l(testimony.created_at, format: :manage) %></dd>
             <% if testimony.reviewed_at %>
-              <dt>Reviewed</dt>
+              <dt><%= t(".reviewed") %></dt>
               <dd>
-                <%= time_tag testimony.reviewed_at, testimony.reviewed_at.strftime("%Y-%m-%d %H:%M %Z") %>
-                by <%= testimony.reviewed_by&.display_name || "System" %>
+                <%= t(".reviewed_by_html",
+                      time: time_tag(testimony.reviewed_at, l(testimony.reviewed_at, format: :manage)),
+                      reviewer: testimony.reviewed_by&.display_name || t(".system")) %>
               </dd>
             <% end %>
           </dl>
 
           <div class="actions">
             <% unless testimony.approved? %>
-              <%= button_to "Approve", approve_manage_testimony_path(testimony), method: :patch,
+              <%= button_to t(".approve"), approve_manage_testimony_path(testimony), method: :patch,
                     class: "button button--small",
-                    aria: { label: "Approve testimony #{testimony.id} about #{testimony.icon.name}" } %>
+                    aria: { label: t(".approve_label", id: testimony.id, icon: icon_name) } %>
             <% end %>
             <% unless testimony.rejected? %>
-              <%= button_to "Reject", reject_manage_testimony_path(testimony), method: :patch,
+              <%= button_to t(".reject"), reject_manage_testimony_path(testimony), method: :patch,
                     class: "button button--danger button--small",
-                    aria: { label: "Reject testimony #{testimony.id} about #{testimony.icon.name}" } %>
+                    aria: { label: t(".reject_label", id: testimony.id, icon: icon_name) } %>
             <% end %>
           </div>
         </article>
       </li>
     <% end %>
   </ol>
+<% elsif @status %>
+  <p class="muted"><%= t(".empty_with_status", status: t("statuses.#{@status}")) %></p>
 <% else %>
-  <p class="muted">No testimonies<%= " with status #{@status}" if @status %>.</p>
+  <p class="muted"><%= t(".empty") %></p>
 <% end %>

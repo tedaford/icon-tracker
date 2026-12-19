@@ -37,7 +37,7 @@ set -euo pipefail
 REVIEW_RULESET="main"
 CHECKS_RULESET="main-checks"
 # Must match the job names in .github/workflows/ci.yml.
-REQUIRED_CHECKS=(scan_ruby scan_js lint test)
+REQUIRED_CHECKS=(scan_ruby scan_js lint test system_test docker_build)
 # App ID of GitHub Actions; only check runs from Actions satisfy the rule.
 GITHUB_ACTIONS_APP_ID=15368
 # Built-in repository role ID for "Admin".

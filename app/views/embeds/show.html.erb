@@ -1,8 +1,10 @@
-<% content_for :title, "Upcoming visits · #{@icon.name}" %>
+<% name = @icon.translated(:name) %>
+<% content_for :title, t(".title", icon: name) %>
 
 <header class="embed-header">
-  <h1><%= link_to @icon.name, icon_url(@icon), target: "_blank", rel: "noopener" %></h1>
-  <p>Upcoming visits</p>
+  <%# Links out carry this embed's language, so the visitor lands in it. %>
+  <h1><%= link_to name, icon_url(@icon, **embed_link_locale), target: "_blank", rel: "noopener", lang: icon_text_lang(@icon, :name) %></h1>
+  <p><%= t(".upcoming") %></p>
 </header>
 
 <% if @map_stops.present? %>
@@ -25,15 +27,28 @@
           <% end %>
         <% else %>
           <p><%= visit.parish.location_label %></p>
-          <p class="embed-muted">Parish and schedule to be announced.</p>
+          <p class="embed-muted"><%= t(".to_be_announced") %></p>
         <% end %>
       </li>
     <% end %>
   </ol>
 <% else %>
-  <p class="embed-muted">No upcoming visits have been announced yet.</p>
+  <p class="embed-muted"><%= t(".no_upcoming") %></p>
 <% end %>
 
-<p class="embed-footer">
-  <%= link_to "Full schedule, history and testimonies", icon_url(@icon), target: "_blank", rel: "noopener" %>
-</p>
+<footer class="embed-footer">
+  <p><%= link_to t(".full_schedule"), icon_url(@icon, **embed_link_locale), target: "_blank", rel: "noopener" %></p>
+  <%# This embed in each language, inside the frame (no new tab), keeping
+      ?map=1. Like the site's header switcher, but no cookie: the embed
+      never remembers a choice. %>
+  <nav class="embed-muted embed-languages" aria-label="<%= t(".language") %>">
+    <% I18n.available_locales.each_with_index do |locale, index| %>
+      <% if index.positive? %><span aria-hidden="true"> · </span><% end %>
+      <% if locale == I18n.locale %>
+        <span aria-current="true" lang="<%= locale %>"><%= t("language_name", locale:) %></span>
+      <% else %>
+        <%= link_to t("language_name", locale:), locale_switch_url(locale), lang: locale, hreflang: locale, rel: "alternate" %>
+      <% end %>
+    <% end %>
+  </nav>
+</footer>

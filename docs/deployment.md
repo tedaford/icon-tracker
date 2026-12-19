@@ -129,6 +129,7 @@ With Resend, for example: `SMTP_ADDRESS=smtp.resend.com`, `SMTP_PORT=587`,
 | `DEPLOY_SSH_USER` | SSH user on the server. Default `root`. A non-root user must be able to run Docker. |
 | `APP_HOST_ALIASES` | Extra hostnames, comma-separated, e.g. `www.icons.example.org`. kamal-proxy gets certificates for them too, and the app redirects them to `APP_HOST`. Each needs a DNS record. |
 | `SITE_NAME` | Display name of the site. Default `Icon Tracker`. |
+| `SITE_NAME_RU` | Its name when the interface is in Russian. Default: `SITE_NAME`. Passkey and authenticator app labels always use `SITE_NAME`. |
 | `TIME_ZONE` | The site's time zone: a Rails time zone name (`bin/rails time:zones`) or IANA name, e.g. `"Eastern Time (US & Canada)"`. Default UTC. Choose the zone where most host parishes are: priests type "publish details at" times in it, and visit times are shown in it. |
 | `CONTAINER_MEMORY` | Memory limit of the app container. Default `768m`. See [Resources on a shared server](#resources-on-a-shared-server). |
 | `SOURCE_CODE_URL` | The footer's "Source code" link. Default: `bin/deploy` uses the GitHub URL of your checkout's `origin` remote. If you run a modified copy, the AGPL requires you to offer its source to your users, so keep this pointing at your modified code. |
@@ -155,7 +156,7 @@ The script is safe to re-run. It creates or updates two rulesets on
 | Ruleset       | Rules | Bypass |
 |---------------|-------|--------|
 | `main`        | Changes only through PRs; 1 approving review; code owner review (`.github/CODEOWNERS`); stale approvals dismissed on push; all conversations resolved; squash merge only | Repository admin role, **in pull request mode only** |
-| `main-checks` | Required status checks `scan_ruby`, `scan_js`, `lint`, `test` from GitHub Actions, strict (branch must be up to date); linear history; no force push; no deletion | **None** |
+| `main-checks` | Required status checks `scan_ruby`, `scan_js`, `lint`, `test`, `system_test`, `docker_build` from GitHub Actions, strict (branch must be up to date); linear history; no force push; no deletion | **None** |
 
 Why the bypass exists, and why it is split this way: GitHub does not let you
 approve your own PR, so the owner could never merge their own changes if the
@@ -169,11 +170,10 @@ The script also sets: squash merge only, delete branches after merge, the
 "update branch" button, Dependabot vulnerability alerts and security updates,
 secret scanning with push protection, and private vulnerability reporting.
 
-CI also has a `docker_build` job that builds the production image and boots
-it with throwaway settings, checking `/up` and the home page. It is not a
-required check yet. Once it has been green for a while, add it to
-`REQUIRED_CHECKS` in `script/github/protect-main.sh` and run the script
-again. If you rename a CI job, update `REQUIRED_CHECKS` the same way.
+The `docker_build` job builds the production image and boots it with
+throwaway settings, checking `/up` and the home page, so a broken image can't
+be merged. If you rename a CI job, update `REQUIRED_CHECKS` in
+`script/github/protect-main.sh` and run the script again.
 
 In **Settings > Actions > General**, allow GitHub Actions to run. Workflow
 permissions can stay read-only; each workflow sets its own. The repository

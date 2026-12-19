@@ -19,21 +19,47 @@ import { Controller } from "@hotwired/stimulus"
 //
 // MapLibre (about 300 kB gzipped, plus its worker) is imported only when a
 // map is on the page.
+//
+// Its text comes from the page in the interface language (the messages
+// value, js.map in config/locales/public.*.yml); MESSAGES are the English
+// fallbacks.
 
 const COLORS = { past: "#5b534c", confirmed: "#8a1c2b", tentative: "#a8843a" }
 // The basemap's own line ("OpenFreeMap © OpenMapTiles Data from
 // OpenStreetMap") comes with its TileJSON; ODbL also wants the contributors
 // credited, so add that explicitly.
-const ATTRIBUTION = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>'
+const ATTRIBUTION_URL = "https://www.openstreetmap.org/copyright"
 const STOP_ZOOM = 6
 const FIT_MAX_ZOOM = 7
 const FIT_PADDING = 48
 const PAUSE_MS = 1400
 const REDUCED_PAUSE_MS = 2500
 
+const MESSAGES = {
+  play: "Play journey",
+  stop: "Stop",
+  stop_of: "Stop %{index} of %{total}: %{description}",
+  end: "End of the journey.",
+  attribution: "© OpenStreetMap contributors"
+}
+// MapLibre's own interface text (its `locale` option), by our message key.
+// Where the page gives none, MapLibre's English stays.
+const MAPLIBRE_TEXT = {
+  "Map.Title": "map_title",
+  "Marker.Title": "marker_title",
+  "NavigationControl.ZoomIn": "zoom_in",
+  "NavigationControl.ZoomOut": "zoom_out",
+  "Popup.Close": "close_popup",
+  "AttributionControl.ToggleAttribution": "toggle_attribution",
+  "AttributionControl.MapFeedback": "map_feedback",
+  "CooperativeGesturesHandler.WindowsHelpText": "ctrl_scroll",
+  "CooperativeGesturesHandler.MacHelpText": "cmd_scroll",
+  "CooperativeGesturesHandler.MobileHelpText": "two_fingers"
+}
+
 export default class extends Controller {
   static targets = ["canvas", "play", "status"]
-  static values = { stops: Array, styleUrl: String, workerUrl: String }
+  static values = { stops: Array, styleUrl: String, workerUrl: String, messages: Object }
 
   async connect() {
     this.stops = this.stopsValue.filter((stop) => stop.point)
@@ -53,16 +79,23 @@ export default class extends Controller {
     this.maplibregl = maplibregl
     maplibregl.setWorkerUrl(new URL(this.workerUrlValue, document.baseURI).href)
 
-    this.map = new maplibregl.Map({
-      container: this.canvasTarget,
-      style: this.styleUrlValue,
-      bounds: this.bounds(),
-      fitBoundsOptions: { padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM },
-      attributionControl: { compact: false, customAttribution: ATTRIBUTION },
-      cooperativeGestures: this.isFramed(),
-      dragRotate: false,
-      pitchWithRotate: false
-    })
+    try {
+      this.map = new maplibregl.Map({
+        container: this.canvasTarget,
+        style: this.styleUrlValue,
+        bounds: this.bounds(),
+        fitBoundsOptions: { padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM },
+        attributionControl: { compact: false, customAttribution: this.attribution() },
+        locale: this.maplibreLocale(),
+        cooperativeGestures: this.isFramed(),
+        dragRotate: false,
+        pitchWithRotate: false
+      })
+    } catch (error) {
+      // MapLibre throws here when the browser has no WebGL 2.
+      this.fail(error)
+      return
+    }
     this.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right")
     this.map.touchZoomRotate.disableRotation()
     // A missing worker or basemap style leaves an empty box: hide the map
@@ -73,8 +106,24 @@ export default class extends Controller {
     })
     this.map.on("load", () => {
       this.loaded = true
+      this.localizeLabels()
       this.draw()
     })
+  }
+
+  // Place names in the page's language where the map data has them
+  // (OpenStreetMap's name:ru, for example), otherwise as the basemap style
+  // shows them. Street names are left alone.
+  localizeLabels() {
+    const language = document.documentElement.lang
+    if (!language || language === "en") return
+
+    for (const layer of this.map.getStyle().layers) {
+      if (layer.type !== "symbol" || layer.id.startsWith("highway")) continue
+      const field = this.map.getLayoutProperty(layer.id, "text-field")
+      if (!Array.isArray(field)) continue
+      this.map.setLayoutProperty(layer.id, "text-field", [ "coalesce", [ "get", `name:${language}` ], field ])
+    }
   }
 
   disconnect() {
@@ -200,7 +249,7 @@ export default class extends Controller {
     const stops = this.stops
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     this.playing = true
-    this.playTarget.textContent = "Stop"
+    this.playTarget.textContent = this.t("stop")
     this.popup?.remove()
 
     this.marker ||= new this.maplibregl.Marker({ element: this.markerElement() })
@@ -220,13 +269,13 @@ export default class extends Controller {
       }
       if (!this.playing) break
       this.marker.setLngLat(this.coordinates(stop))
-      this.announce(`Stop ${index + 1} of ${stops.length}: ${this.describe(stop)}`)
+      this.announce(this.t("stop_of", { index: index + 1, total: stops.length, description: this.describe(stop) }))
       this.openPopup(index)
       await this.wait(reduceMotion ? REDUCED_PAUSE_MS : PAUSE_MS)
     }
 
     if (this.playing) {
-      this.announce("End of the journey.")
+      this.announce(this.t("end"))
       this.stop()
       this.map.fitBounds(this.bounds(), { padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM, animate: !reduceMotion })
     }
@@ -241,7 +290,7 @@ export default class extends Controller {
     this.map.off("movestart", this.stopOnGesture)
     if (stopCamera) this.map.stop()
     this.marker?.remove()
-    this.playTarget.textContent = "Play journey"
+    this.playTarget.textContent = this.t("play")
   }
 
   flyTo(center) {
@@ -270,6 +319,30 @@ export default class extends Controller {
   }
 
   // ---------- Helpers ----------
+
+  // The interface text for `key`, with %{name} filled in from `values`.
+  t(key, values = {}) {
+    const text = this.messagesValue[key] ?? MESSAGES[key]
+    return text.replace(/%\{(\w+)\}/g, (match, name) => (name in values ? String(values[name]) : match))
+  }
+
+  // An HTML string (MapLibre's customAttribution): the text is escaped.
+  attribution() {
+    const link = document.createElement("a")
+    link.href = ATTRIBUTION_URL
+    link.target = "_blank"
+    link.rel = "noopener"
+    link.textContent = this.t("attribution")
+    return link.outerHTML
+  }
+
+  maplibreLocale() {
+    const locale = {}
+    for (const [maplibreKey, key] of Object.entries(MAPLIBRE_TEXT)) {
+      if (this.messagesValue[key]) locale[maplibreKey] = this.messagesValue[key]
+    }
+    return locale
+  }
 
   announce(message) {
     if (this.hasStatusTarget) this.statusTarget.textContent = message

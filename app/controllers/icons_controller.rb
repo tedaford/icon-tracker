@@ -13,7 +13,7 @@ class IconsController < ApplicationController
     respond_to do |format|
       format.html
       format.json do
-        render_public_json(icons: @icons.map { |icon| IconSerializer.new(icon, urls: self).summary })
+        render_public_json { { icons: @icons.map { |icon| IconSerializer.new(icon, urls: self).summary } } }
       end
     end
   end
@@ -28,8 +28,11 @@ class IconsController < ApplicationController
         @testimonies = @icon.testimonies.publicly_visible
         @testimony = Testimony.new(icon: @icon)
         @map_stops = IconSerializer.new(@icon, urls: self).journey.select { |stop| stop[:point] }
+        # The language chosen for the "Embed this" snippets; nil leaves it
+        # to each visitor's browser.
+        @embed_locale = Localization.parse(params[:embed_locale])
       end
-      format.json { render_public_json(IconSerializer.new(@icon, urls: self).detail) }
+      format.json { render_public_json { IconSerializer.new(@icon, urls: self).detail } }
     end
   end
 

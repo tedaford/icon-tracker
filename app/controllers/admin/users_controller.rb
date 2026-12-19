@@ -18,7 +18,7 @@ class Admin::UsersController < Admin::BaseController
 
   def update
     if @user.update(params.expect(user: [ :role ]))
-      redirect_to admin_user_path(@user), notice: "#{@user.display_name}’s role is now #{@user.role}."
+      redirect_to admin_user_path(@user), notice: t(".notice", name: @user.display_name, role: helpers.role_name(@user.role))
     else
       redirect_to admin_user_path(@user), alert: @user.errors.full_messages.to_sentence
     end

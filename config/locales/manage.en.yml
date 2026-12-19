@@ -1,0 +1,361 @@
+# The management area (/manage) and the models it edits: icons, parishes,
+# visits. See docs/translation.md.
+en:
+  time:
+    formats:
+      # Times in /manage (version history, testimonies, publish times).
+      manage: "%Y-%m-%d %H:%M %Z"
+
+  manage:
+    shared:
+      nav:
+        label: "Management"
+        dashboard: "Dashboard"
+        icons: "Icons"
+        parishes: "Parishes"
+        visits: "Visits"
+        testimonies: "Testimonies"
+      errors:
+        heading:
+          one: "%{count} problem prevented saving:"
+          other: "%{count} problems prevented saving:"
+      versions:
+        title: "Recent changes"
+        when: "When"
+        who: "Who"
+        event: "Event"
+        changes: "Changes"
+        no_field_changes: "No field changes recorded"
+        empty: "No changes recorded yet."
+
+    # ManageHelper: values and events in the version history.
+    versions:
+      system: "System"
+      blank: "(blank)"
+      "yes": "yes"
+      "no": "no"
+      events:
+        create: "Created"
+        update: "Updated"
+        destroy: "Deleted"
+
+    # ManageHelper#geocoding_badge and Parish#geocoding_message.
+    geocoding:
+      badges:
+        pending: "Looking up"
+        found: "Found"
+        partial: "Partly found"
+        not_found: "Not found"
+        failed: "Lookup failed"
+        manual: "Set by hand"
+        set: "Set"
+        not_set: "Not set"
+      outcome:
+        found: "Found %{items}."
+        missing: "Not set: %{items}."
+        parish_found: "the parish (%{source})"
+        city_found: "the city (%{source})"
+        no_address: "no street address was given, so the parish has no pin of its own"
+        address_not_found: "the street address was not found"
+        city_not_found: "the city was not found"
+        sources:
+          openstreetmap: "OpenStreetMap"
+          census: "US Census Bureau"
+
+    dashboard:
+      show:
+        page_title: "Manage"
+        eyebrow: "Management"
+        title: "Dashboard"
+        signed_in_as: "Signed in as %{name} (%{role})"
+        roles:
+          admin: "admin"
+          guardian: "guardian"
+          priest: "priest"
+        upcoming_visits: "Upcoming visits"
+        testimonies_awaiting_review: "Testimonies awaiting review"
+        icons: "Icons"
+        icons_in_your_care: "Icons in your care"
+        parishes: "Parishes"
+        no_icons: "No icons yet."
+        your_parishes: "Your parishes"
+        no_parishes: "You are not a member of any parish."
+        all_parishes: "All parishes (%{count})"
+        dates: "Dates"
+        icon: "Icon"
+        parish: "Parish"
+        status: "Status"
+        actions: "Actions"
+        edit: "Edit"
+        no_upcoming_visits: "No upcoming visits."
+        all_visits: "All visits"
+        testimonies: "Testimonies"
+        awaiting_review:
+          one: "%{count} testimony awaiting review."
+          other: "%{count} testimonies awaiting review."
+        open_moderation_queue: "Open the moderation queue"
+
+    icons:
+      index:
+        page_title: "Icons · Manage"
+        title: "Icons"
+        in_your_care: "Icons in your care."
+        new_icon: "New icon"
+        name: "Name"
+        slug: "Slug"
+        status: "Status"
+        actions: "Actions"
+        edit: "Edit"
+        add_visit: "Add visit"
+        delete: "Delete"
+        confirm_delete: "Delete %{name}? This cannot be undone."
+        empty: "No icons."
+      new:
+        page_title: "New icon · Manage"
+        title: "New icon"
+      edit:
+        page_title: "Edit %{name} · Manage"
+        eyebrow: "Edit icon"
+        view_public_page: "View public page"
+        add_visit: "Add visit"
+      form:
+        slug_hint_html: "Used in web addresses, e.g. <code>pokrov</code>. Lowercase letters, digits and hyphens."
+        russian: "Russian (optional)"
+        russian_hint: "For visitors who read the site in Russian. Where a field is blank, they see the English text."
+        public_contact_hint: "Shown on the public icon page."
+        published: "Published (visible to the public)"
+        current_image: "Current image of %{name}"
+        image_hint: "JPEG, PNG or WebP, smaller than 5 MB."
+        remove_image: "Remove the current image"
+        create: "Create Icon"
+        update: "Update Icon"
+        cancel: "Cancel"
+      create:
+        notice: "Icon created."
+      update:
+        notice: "Icon updated."
+      destroy:
+        notice: "Icon deleted."
+
+    parishes:
+      index:
+        page_title: "Parishes · Manage"
+        title: "Parishes"
+        new_parish: "New parish"
+        name: "Name"
+        jurisdiction: "Jurisdiction"
+        location: "Location"
+        map: "Map"
+        actions: "Actions"
+        pin_set_by_hand: "pin set by hand"
+        edit: "Edit"
+        delete: "Delete"
+        confirm_delete: "Delete %{name}? This cannot be undone."
+        empty: "No parishes yet."
+      new:
+        page_title: "New parish · Manage"
+        title: "New parish"
+      edit:
+        page_title: "Edit %{name} · Manage"
+        eyebrow: "Edit parish"
+      form:
+        jurisdiction_hint: "E.g. OCA, ROCOR, Antiochian, Greek Orthodox Archdiocese."
+        location: "Location"
+        country_hint: "Two-letter country code, e.g. US."
+        map_location: "Map location"
+        last_looked_up: "(last looked up %{time_ago} ago)"
+        lookup_on: >-
+          After you save, both points are looked up from the address (OpenStreetMap Nominatim, then
+          the US Census Bureau for US addresses). Check the result and type corrected coordinates if
+          needed: points you type are never overwritten. Clear them to let the lookup fill them in again.
+        lookup_off: "Automatic lookup is off on this server. Type the coordinates by hand."
+        longitude_hint: "The church building. Shown publicly only once a visit's details are announced."
+        location_manual: "Parish pin placed by hand (automatic lookup won't move it)"
+        city_longitude_hint: >-
+          The centre of the city, never the church: the public map shows this point while a visit's
+          details are still hidden.
+        city_location_manual: "City point placed by hand (automatic lookup won't move it)"
+        geocode_again: "Look the address up again when saving"
+        create: "Create Parish"
+        update: "Update Parish"
+        cancel: "Cancel"
+      create:
+        notice: "Parish created."
+      update:
+        notice: "Parish updated."
+      destroy:
+        notice: "Parish deleted."
+
+    testimonies:
+      index:
+        page_title: "Testimonies · Manage"
+        title: "Testimonies"
+        intro: "Pending testimonies are listed first. Contact details are private and never shown publicly."
+        filter_label: "Filter by status"
+        filter_all: "All (%{count})"
+        filter_status: "%{status} (%{count})"
+        visit: "Visit"
+        no_visit: "Not tied to a visit"
+        display_name: "Display name"
+        anonymous: "Anonymous"
+        private_contact: "Private contact"
+        no_contact: "None given"
+        consent_to_publish: "Consent to publish"
+        "yes": "Yes"
+        "no": "No"
+        submitted: "Submitted"
+        reviewed: "Reviewed"
+        reviewed_by_html: "%{time} by %{reviewer}"
+        system: "System"
+        approve: "Approve"
+        approve_label: "Approve testimony %{id} about %{icon}"
+        reject: "Reject"
+        reject_label: "Reject testimony %{id} about %{icon}"
+        empty: "No testimonies."
+        empty_with_status: "No testimonies with the status “%{status}”."
+      approve:
+        notice: "Testimony approved."
+      reject:
+        notice: "Testimony rejected."
+      review:
+        failed: "Could not update the testimony: %{errors}"
+
+    visits:
+      index:
+        page_title: "Visits · Manage"
+        title: "Visits"
+        hosted_by_your_parishes: "Visits hosted by your parishes."
+        new_visit: "New visit"
+        upcoming: "Upcoming and current"
+        upcoming_caption: "Upcoming and current visits, soonest first"
+        no_upcoming: "No upcoming visits."
+        past: "Past"
+        past_caption: "Past visits, most recent first"
+        no_past: "No past visits."
+      new:
+        page_title: "New visit · Manage"
+        title: "New visit"
+      edit:
+        page_title: "Edit visit · Manage"
+        eyebrow: "Edit visit"
+        delete: "Delete visit"
+        confirm_delete: "Delete this visit? This cannot be undone."
+      table:
+        dates: "Dates"
+        icon: "Icon"
+        parish: "Parish"
+        status: "Status"
+        details_public: "Details public"
+        actions: "Actions"
+        public: "Yes"
+        public_from_html: "From %{time}"
+        hidden: "Hidden"
+        no_publish_time: "(no publish time set)"
+        edit: "Edit"
+        edit_label: "Edit visit %{dates} at %{parish}"
+      form:
+        choose_icon: "Choose an icon"
+        choose_parish: "Choose a parish"
+        missing_parish_html: "Missing a parish? %{link}."
+        add_parish_first: "Add it first"
+        placement_locked: "Only the icon's guardian or an administrator can move a visit to another icon or parish."
+        first_day: "First day"
+        last_day: "Last day"
+        status_hint: "Cancelled visits are not listed publicly."
+        schedule_hint: "Services and times during the visit. Plain text."
+        notes_hint: "Shown publicly together with the schedule once the details are public. Plain text."
+        details_public_at_hint: >-
+          Until this time the public sees only the dates and city/region.
+          Leave it blank to keep the details hidden.
+        time_zone: "Times are in %{zone}."
+        publish_details_now: "Publish the details now"
+        create: "Create Visit"
+        update: "Update Visit"
+        cancel: "Cancel"
+      create:
+        notice: "Visit created."
+      update:
+        notice: "Visit updated."
+      destroy:
+        notice: "Visit deleted."
+
+  activerecord:
+    models:
+      icon: "Icon"
+      parish: "Parish"
+      visit: "Visit"
+      icon_stewardship: "Icon guardianship"
+      parish_membership: "Parish membership"
+    attributes:
+      icon:
+        name: "Name"
+        slug: "Slug"
+        summary: "Summary"
+        history: "History"
+        feast_days: "Feast days"
+        name_ru: "Name in Russian"
+        summary_ru: "Summary in Russian"
+        history_ru: "History in Russian"
+        feast_days_ru: "Feast days in Russian"
+        public_contact: "Public contact"
+        published: "Published"
+        image: "Image"
+        visits: "Visits"
+        testimonies: "Testimonies"
+      parish:
+        name: "Name"
+        jurisdiction: "Jurisdiction"
+        address: "Address"
+        city: "City"
+        region: "State / region"
+        country: "Country"
+        website: "Website"
+        latitude: "Parish latitude"
+        longitude: "Parish longitude"
+        location_manual: "Parish pin placed by hand"
+        city_latitude: "City latitude"
+        city_longitude: "City longitude"
+        city_location_manual: "City point placed by hand"
+        geocode_again: "Look the address up again"
+        geocoding_status: "Lookup status"
+        geocoding_message: "Lookup result"
+        geocoded_query: "Address looked up"
+        geocoded_at: "Looked up at"
+        visits: "Visits"
+      visit:
+        icon: "Icon"
+        icon_id: "Icon"
+        parish: "Host parish"
+        parish_id: "Host parish"
+        starts_on: "Starts on"
+        ends_on: "Ends on"
+        status: "Status"
+        schedule: "Service schedule"
+        notes: "Notes"
+        details_public_at: "Publish details at"
+        publish_details_now: "Publish the details now"
+        testimonies: "Testimonies"
+      icon_stewardship:
+        user: "User"
+        icon: "Icon"
+      parish_membership:
+        user: "User"
+        parish: "Parish"
+    errors:
+      models:
+        icon:
+          attributes:
+            image:
+              content_type: "must be a JPEG, PNG or WebP file"
+              too_big: "must be smaller than 5 MB"
+        parish:
+          attributes:
+            website:
+              not_http_url: "must be an http(s) URL"
+            base:
+              parish_coordinates_unpaired: "Enter both latitude and longitude for the parish, or neither"
+              city_coordinates_unpaired: "Enter both latitude and longitude for the city, or neither"
+        visit:
+          attributes:
+            ends_on:
+              before_start: "must be on or after the start date"

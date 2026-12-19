@@ -19,7 +19,7 @@ deploys it with Kamal 2 from their own machine (`bin/deploy`). Ruby version:
 see `.ruby-version`.
 
 More detail: `docs/architecture.md`, `docs/security.md`,
-`docs/deployment.md`, `docs/embedding.md`.
+`docs/deployment.md`, `docs/embedding.md`, `docs/translation.md`.
 
 ## Setup
 
@@ -56,14 +56,15 @@ bin/importmap audit
 bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error
 bin/rails test
 env RAILS_ENV=test bin/rails db:seed:replant
+bin/rails test:system   # headless Chrome; downloads it on first run if missing
 ```
 
-GitHub CI (`.github/workflows/ci.yml`) runs the same checks as four jobs,
-all required on `main`: `scan_ruby` (Brakeman, bundler-audit), `scan_js`
-(importmap audit), `lint` (RuboCop) and `test` (`bin/rails db:test:prepare
-test`, then the seed check). There are no system tests yet. A fifth job,
-`docker_build`, builds and boots the production image; it is not required
-yet.
+GitHub CI (`.github/workflows/ci.yml`) runs six jobs, all required on
+`main`: `scan_ruby` (Brakeman, bundler-audit), `scan_js` (importmap audit),
+`lint` (RuboCop), `test` (`bin/rails db:test:prepare test`, then the seed
+check), `system_test` (the browser tests in headless Chrome,
+`bin/rails test:system`) and `docker_build` (builds and boots the production
+image).
 
 ## Codebase map
 
@@ -101,8 +102,9 @@ test/test_helpers/       session_test_helper.rb, env_test_helper.rb
 
 ## Invariants (non-negotiable)
 
-1. **Visit privacy rule.** Before `details_public_at`, public HTML, the embed
-   and JSON show only dates, status and city/region/country
+1. **Visit privacy rule.** Before `details_public_at` (and for as long as it
+   is blank), public HTML, the embed and JSON show only dates, status and
+   city/region/country
    (`Visit#public_label`, `Parish#location_label`). Never the parish name,
    address, coordinates, schedule or notes. Public queries start from
    `Visit.publicly_listed` (cancelled visits are never public). Branch on
@@ -140,7 +142,7 @@ test/test_helpers/       session_test_helper.rb, env_test_helper.rb
    (`User#passkey_required?`) unless an admin grants an auth exception with a
    reason at `/admin/users`. The password + TOTP fallback is for priests and
    excepted users only. A password alone never signs anyone in. Keep failure
-   messages generic (`Authentication::GENERIC_FAILURE`) and keep rate limits
+   messages generic (`Authentication.generic_failure`, one message per language) and keep rate limits
    on every credential endpoint.
 7. **PaperTrail on every domain model.** New models get `has_paper_trail`,
    skipping secret columns (see `User`, `Invitation`). `Session` is the
@@ -159,6 +161,16 @@ test/test_helpers/       session_test_helper.rb, env_test_helper.rb
    edit it, not even whitespace. Changes go in a new `v2.js`, with
    `IconsHelper` (`EMBED_SCRIPT_PATH` and `embed_script_integrity`, which
    hashes the file) and the docs updated.
+
+## Languages
+
+The interface is in English and Russian (`docs/translation.md`). Never put
+user-facing text directly in views, controllers, models, mailers or
+JavaScript: add it to both `config/locales/<area>.en.yml` and
+`<area>.ru.yml` (the Russian following the glossary in
+`docs/translation.md`) and use `t`. Show icon text with
+`icon.translated(:name)`. The public JSON stays in English
+(`render_public_json` takes a block for that reason).
 
 ## Adding things
 
@@ -222,12 +234,26 @@ test/test_helpers/       session_test_helper.rb, env_test_helper.rb
   test and restore it afterwards (see `testimonies_controller_test.rb`);
   never call the network.
 - Tests run in parallel; do not depend on test order or shared global state.
+- Browser tests live in `test/system` (`bin/rails test:system`, not part of
+  `bin/rails test`). `ApplicationSystemTestCase` runs headless Chrome at
+  `http://localhost:<port>` and points WebAuthn's allowed origin there.
+  `add_virtual_authenticator` gives the browser a passkey store for real
+  ceremonies (`user_consenting: false` makes prompts fail);
+  `browser_console_errors` returns console errors (CSP violations included)
+  since the last call. Browser tests must never touch the network.
+- Browser tests of public pages subclass `PublicSystemTestCase`
+  (`test/test_helpers/public_system_test_case.rb`): WebGL in software for
+  the map, no internet (external requests are blocked; the basemap style is
+  a local stub, add others with `@devtools.stub`), and `assert_clean_console`
+  for console errors, including those inside cross-origin iframes.
+  `EmbedHostServer.page(html)` serves a host page on another origin.
 
 ## Commits and pull requests
 
 - Every change reaches `main` through a PR. The owner (code owner in
   `.github/CODEOWNERS`) must approve; PRs are squash-merged.
-- Ruleset `main-checks` requires `scan_ruby`, `scan_js`, `lint` and `test` to
+- Ruleset `main-checks` requires `scan_ruby`, `scan_js`, `lint`, `test`,
+  `system_test` and `docker_build` to
   pass on a branch that is up to date with `main`, with no bypass for anyone.
   Ruleset `main` requires the review; only a repository admin may bypass it,
   and only by merging a PR. Nobody can push to `main` directly.

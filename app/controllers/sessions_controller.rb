@@ -7,7 +7,7 @@ class SessionsController < ApplicationController
 
   allow_unauthenticated_access only: %i[ new create ]
   allow_incomplete_account_setup only: :destroy
-  rate_limit to: 10, within: 3.minutes, only: :create, with: -> { redirect_to new_session_path, alert: "Too many attempts. Try again in a few minutes." }
+  rate_limit to: 10, within: 3.minutes, only: :create, with: -> { redirect_to new_session_path, alert: Authentication.too_many_attempts }
 
   def new
     redirect_to root_path if authenticated? && !Current.user.account_setup_required?
@@ -24,12 +24,12 @@ class SessionsController < ApplicationController
       session[:pending_totp_expires_at] = PENDING_TOTP_TTL.from_now.to_i
       redirect_to new_session_totp_path
     else
-      redirect_to new_session_path, alert: Authentication::GENERIC_FAILURE
+      redirect_to new_session_path, alert: Authentication.generic_failure
     end
   end
 
   def destroy
     terminate_session
-    redirect_to new_session_path, status: :see_other, notice: "You have been signed out."
+    redirect_to new_session_path, status: :see_other, notice: t(".notice")
   end
 end

@@ -18,6 +18,7 @@
 #                            kamal-proxy gets certificates for them too and the
 #                            app redirects them to APP_HOST.
 #   SITE_NAME                Display name of the site (default: Icon Tracker).
+#   SITE_NAME_RU             Its name in the Russian interface (default: SITE_NAME).
 #   TIME_ZONE                Site time zone, a Rails/IANA zone name (default: UTC).
 #   CONTAINER_MEMORY         Memory limit for the app container (default: 768m).
 #   SOURCE_CODE_URL          "Source code" link in the footer (AGPL). bin/deploy
@@ -88,6 +89,9 @@ env:
 <% end %>
 <% unless ENV["SITE_NAME"].to_s.empty? %>
     SITE_NAME: <%= ENV["SITE_NAME"].to_json %>
+<% end %>
+<% unless ENV["SITE_NAME_RU"].to_s.empty? %>
+    SITE_NAME_RU: <%= ENV["SITE_NAME_RU"].to_json %>
 <% end %>
 <% unless ENV["TIME_ZONE"].to_s.empty? %>
     TIME_ZONE: <%= ENV["TIME_ZONE"].to_json %>

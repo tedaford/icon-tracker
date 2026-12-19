@@ -1,14 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= I18n.locale %>">
   <head>
     <title><%= [ content_for(:title), site_name ].compact_blank.join(" · ") %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="application-name" content="<%= site_name %>">
-    <meta name="description" content="<%= content_for(:description).presence || "Schedules of visits of traveling wonderworking Orthodox icons." %>">
+    <meta name="description" content="<%= content_for(:description).presence || t(".description") %>">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
 
     <%= yield :head %>
+    <%= render "layouts/language_alternates" %>
 
     <link rel="icon" href="/icon.png" type="image/png">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -19,7 +20,7 @@
   </head>
 
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
+    <a class="skip-link" href="#main"><%= t(".skip_to_content") %></a>
 
     <header class="site-header">
       <div class="site-header__inner">
@@ -31,24 +32,26 @@
           <span><%= site_name %></span>
         </a>
 
-        <nav class="site-nav" aria-label="Main">
+        <nav class="site-nav" aria-label="<%= t(".main_navigation") %>">
           <ul>
-            <li><%= link_to "Icons", root_path, aria: { current: (current_page?(root_path) ? "page" : nil) } %></li>
+            <li><%= link_to t(".icons"), root_path, aria: { current: (current_page?(root_path) ? "page" : nil) } %></li>
             <% if authenticated? %>
-              <li><%= link_to "Manage", manage_root_path, aria: { current: (request.path.start_with?("/manage") ? "page" : nil) } %></li>
+              <li><%= link_to t(".manage"), manage_root_path, aria: { current: (request.path.start_with?("/manage") ? "page" : nil) } %></li>
               <% if Current.user.privileged? %>
-                <li><%= link_to "Invitations", invitations_path, aria: { current: (request.path.start_with?("/invitations") ? "page" : nil) } %></li>
+                <li><%= link_to t(".invitations"), invitations_path, aria: { current: (request.path.start_with?("/invitations") ? "page" : nil) } %></li>
               <% end %>
               <% if Current.user.admin? %>
-                <li><%= link_to "Users", admin_users_path, aria: { current: (request.path.start_with?("/admin") ? "page" : nil) } %></li>
+                <li><%= link_to t(".users"), admin_users_path, aria: { current: (request.path.start_with?("/admin") ? "page" : nil) } %></li>
               <% end %>
-              <li class="user-name"><%= link_to Current.user.display_name, account_security_path, title: "Account security" %></li>
-              <li><%= button_to "Sign out", session_path, method: :delete, class: "button--link" %></li>
+              <li class="user-name"><%= link_to Current.user.display_name, account_security_path, title: t(".account_security") %></li>
+              <li><%= button_to t(".sign_out"), session_path, method: :delete, class: "button--link" %></li>
             <% else %>
-              <li><%= link_to "Sign in", new_session_path %></li>
+              <li><%= link_to t(".sign_in"), new_session_path %></li>
             <% end %>
           </ul>
         </nav>
+
+        <%= render "layouts/language_switcher" %>
       </div>
     </header>
 
@@ -66,9 +69,9 @@
         <p>
           <%= software_notice %>
           <% if ENV["SOURCE_CODE_URL"].present? %>
-            <%= link_to "Source code", ENV["SOURCE_CODE_URL"] %>
+            <%= link_to t(".source_code"), ENV["SOURCE_CODE_URL"] %>
           <% end %>
-          <%= link_to "Privacy", privacy_path %>
+          <%= link_to t(".privacy"), privacy_path %>
         </p>
       </div>
     </footer>

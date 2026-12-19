@@ -3,7 +3,7 @@ class TestimoniesController < ApplicationController
 
   allow_unauthenticated_access
   rate_limit to: 5, within: 10.minutes, only: :create,
-    with: -> { redirect_to icon_path(params[:icon_id]), alert: "Too many submissions. Please try again later." }
+    with: -> { redirect_to icon_path(params[:icon_id]), alert: t(".rate_limited") }
 
   before_action :require_html, :set_icon
 
@@ -16,7 +16,7 @@ class TestimoniesController < ApplicationController
     @testimony.visit = visit_from_params
 
     unless turnstile_passed?
-      @testimony.errors.add(:base, "We could not verify that you are not a robot. Please try again.")
+      @testimony.errors.add(:base, :turnstile_failed)
       return render :new, status: :unprocessable_entity
     end
 
@@ -49,6 +49,6 @@ class TestimoniesController < ApplicationController
   end
 
   def submitted_notice
-    "Thank you. Your testimony was received and will appear after a moderator reviews it."
+    t(".thanks")
   end
 end

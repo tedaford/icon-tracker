@@ -4,9 +4,9 @@ class Sessions::TotpsController < ApplicationController
   before_action :set_pending_user
 
   rate_limit to: 10, within: 3.minutes, only: :create, name: "ip",
-    with: -> { redirect_to new_session_path, alert: "Too many attempts. Try again in a few minutes." }
+    with: -> { redirect_to new_session_path, alert: Authentication.too_many_attempts }
   rate_limit to: 5, within: 5.minutes, only: :create, name: "user", by: -> { session[:pending_totp_user_id].to_s },
-    with: -> { clear_pending_user && redirect_to(new_session_path, alert: "Too many attempts. Try again in a few minutes.") }
+    with: -> { clear_pending_user && redirect_to(new_session_path, alert: Authentication.too_many_attempts) }
 
   def new
   end
@@ -17,7 +17,7 @@ class Sessions::TotpsController < ApplicationController
       start_new_session_for @user
       redirect_to after_authentication_url
     else
-      redirect_to new_session_totp_path, alert: Authentication::GENERIC_FAILURE
+      redirect_to new_session_totp_path, alert: Authentication.generic_failure
     end
   end
 
@@ -28,7 +28,7 @@ class Sessions::TotpsController < ApplicationController
 
       unless @user
         clear_pending_user
-        redirect_to new_session_path, alert: "Your sign-in attempt expired. Please start again."
+        redirect_to new_session_path, alert: t("sessions.totps.expired")
       end
     end
 

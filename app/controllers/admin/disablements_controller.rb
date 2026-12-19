@@ -5,11 +5,11 @@ class Admin::DisablementsController < Admin::BaseController
 
   def create
     @user.disable!
-    redirect_to admin_user_path(@user), notice: "#{@user.display_name} is disabled and has been signed out everywhere."
+    redirect_to admin_user_path(@user), notice: t(".notice", name: @user.display_name)
   end
 
   def destroy
     @user.enable!
-    redirect_to admin_user_path(@user), notice: "#{@user.display_name} is enabled again.", status: :see_other
+    redirect_to admin_user_path(@user), notice: t(".notice", name: @user.display_name), status: :see_other
   end
 end

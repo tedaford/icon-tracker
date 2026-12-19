@@ -1,9 +1,9 @@
-<% content_for :title, "New icon · Manage" %>
+<% content_for :title, t(".page_title") %>
 
 <%= render "manage/shared/nav" %>
 
 <header class="page-header">
-  <h1>New icon</h1>
+  <h1><%= t(".title") %></h1>
 </header>
 
 <%= render "form", icon: @icon %>
