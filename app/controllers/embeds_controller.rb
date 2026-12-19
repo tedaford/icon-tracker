@@ -7,6 +7,7 @@
 # hundred kilobytes) and keep the height their hosts gave them.
 class EmbedsController < ApplicationController
   include VisitMap
+  include PublicHttpCaching
 
   UPCOMING_LIMIT = 12
 
@@ -23,6 +24,7 @@ class EmbedsController < ApplicationController
     @icon = Icon.published.find_by!(slug: params[:id])
     @visits = @icon.visits.publicly_listed.upcoming.includes(:parish).limit(UPCOMING_LIMIT)
     @map_stops = IconSerializer.new(@icon, urls: self).journey(upcoming_only: true, limit: UPCOMING_LIMIT).select { |stop| stop[:point] } if show_map?
+    render_private_html_revalidated
   end
 
   private
