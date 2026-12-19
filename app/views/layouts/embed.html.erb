@@ -6,6 +6,10 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="robots" content="noindex">
     <meta name="referrer" content="strict-origin-when-cross-origin">
+    <%# For the embed opened on its own ("Preview the embed"); without these
+        the browser asks for /favicon.ico, which does not exist. %>
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <%= stylesheet_link_tag "embed" %>
     <%# Only an embed with a map loads any module script: the "embed" entry
         point (Stimulus and the map controller), never Turbo. %>
