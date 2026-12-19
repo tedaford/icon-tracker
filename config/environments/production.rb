@@ -1,4 +1,5 @@
 require "active_support/core_ext/integer/time"
+require_relative "../../lib/middleware/alias_host_redirect"
 
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
@@ -84,4 +85,12 @@ Rails.application.configure do
   #
   # Skip DNS rebinding protection for the default health check endpoint.
   config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+
+  # Extra host names (APP_HOST_ALIASES, comma-separated, e.g. a "www."
+  # name) are answered with a permanent redirect to https://APP_HOST before
+  # host authorization, so they never reach the app; unknown hosts are
+  # still blocked as above.
+  if (alias_hosts = AliasHostRedirect.options_from_env)
+    config.middleware.insert_before ActionDispatch::HostAuthorization, AliasHostRedirect, **alias_hosts
+  end
 end
