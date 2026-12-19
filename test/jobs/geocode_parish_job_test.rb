@@ -144,12 +144,13 @@ class GeocodeParishJobTest < ActiveJob::TestCase
   # ---- Errors and timeouts ----
 
   test "a service error is retried, then recorded" do
-    error = Geocoder::Error.new("nominatim.openstreetmap.org answered HTTP 503")
+    error = Geocoder::Error.new("nominatim.openstreetmap.org answered HTTP 503", reason: :http_error)
     with_fake_geocoder(address: error, city: error, census: census_none) do |http|
       parish = perform_enqueued_jobs { Parish.create!(PARISH) }.reload
 
       assert_equal "failed", parish.geocoding_status
-      assert_equal "nominatim.openstreetmap.org answered HTTP 503", parish.geocoding_message
+      assert_equal "failed:http_error", parish[:geocoding_message], "a code, not the technical message"
+      assert_equal "The address lookup service answered with an error. Please try again later.", parish.geocoding_message
       assert_equal 3, http.requests.count { |request| request[:params].key?("street") }, "three attempts"
     end
   end
@@ -157,13 +158,14 @@ class GeocodeParishJobTest < ActiveJob::TestCase
   test "a timeout keeps the old points and is recorded" do
     parish = Parish.create!(PARISH)
     parish.update_columns(latitude: 57.7, longitude: -152.4, city_latitude: 57.79, city_longitude: -152.4)
-    timeout = Geocoder::Error.new("Timed out contacting nominatim.openstreetmap.org")
+    timeout = Geocoder::Error.new("Timed out contacting nominatim.openstreetmap.org", reason: :timeout)
     with_fake_geocoder(address: timeout, city: timeout, census: timeout) do
       perform_enqueued_jobs { GeocodeParishJob.perform_later(parish) }
     end
     parish.reload
     assert_equal "failed", parish.geocoding_status
-    assert_match "Timed out", parish.geocoding_message
+    assert_equal "failed:timeout", parish[:geocoding_message]
+    assert_match "did not answer in time", parish.geocoding_message
     assert_equal BigDecimal("57.7"), parish.latitude
     assert_equal BigDecimal("57.79"), parish.city_latitude
   end

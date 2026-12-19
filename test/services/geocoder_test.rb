@@ -125,17 +125,30 @@ class GeocoderTest < ActiveSupport::TestCase
   # ---- Errors ----
 
   test "a failure with no fallback raises Geocoder::Error" do
-    error = Geocoder::Error.new("nominatim.openstreetmap.org answered HTTP 503")
+    error = Geocoder::Error.new("nominatim.openstreetmap.org answered HTTP 503", reason: :http_error)
     with_fake_geocoder(address: error, city: error, census: census_none) do
-      assert_raises(Geocoder::Error) { Geocoder.new.locate_address(**ADDRESS) }
+      assert_equal :http_error, assert_raises(Geocoder::Error) { Geocoder.new.locate_address(**ADDRESS) }.reason
       assert_raises(Geocoder::Error) { Geocoder.new.locate_city(**CITY) }
     end
+  end
+
+  test "an error carries a reason code for the interface" do
+    assert_equal :unknown, Geocoder::Error.new("down").reason
+    assert_equal :timeout, Geocoder::Error.new("Timed out", reason: :timeout).reason
+    assert_raises(ArgumentError) { Geocoder::Error.new("x", reason: :gremlins) }
   end
 
   test "an unreadable response raises Geocoder::Error" do
     with_fake_geocoder(city: "<html>Bad gateway</html>") do
       error = assert_raises(Geocoder::Error) { Geocoder.new.locate_city(**CITY) }
       assert_match "Unreadable", error.message
+      assert_equal :unreadable, error.reason
+    end
+  end
+
+  test "unreadable coordinates raise Geocoder::Error" do
+    with_fake_geocoder(city: nominatim_match("north", "-85.6", 16)) do
+      assert_equal :unreadable, assert_raises(Geocoder::Error) { Geocoder.new.locate_city(**CITY) }.reason
     end
   end
 
@@ -145,6 +158,7 @@ class GeocoderTest < ActiveSupport::TestCase
         Geocoder::HttpClient.new.get(uri, "User-Agent" => "IconTracker-test/1.0")
       end
       assert_match "HTTP 503", error.message
+      assert_equal :http_error, error.reason
       assert_match "User-Agent: IconTracker-test/1.0", received.pop
     end
   end
@@ -165,6 +179,7 @@ class GeocoderTest < ActiveSupport::TestCase
         Geocoder::HttpClient.new(open_timeout: 1, read_timeout: 0.3).get(uri, {})
       end
       assert_match "Timed out", error.message
+      assert_equal :timeout, error.reason
       assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 5
     end
   end
@@ -177,6 +192,7 @@ class GeocoderTest < ActiveSupport::TestCase
       Geocoder::HttpClient.new(open_timeout: 1, read_timeout: 1).get(URI("http://127.0.0.1:#{port}/search"), {})
     end
     assert_match "Could not reach", error.message
+    assert_equal :unreachable, error.reason
   end
 
   # ---- Throttle and cache ----

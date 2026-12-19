@@ -63,6 +63,15 @@ ru:
         sources:
           openstreetmap: "OpenStreetMap"
           census: "Бюро переписи населения США"
+      # Поиск не удался: причины из Geocoder::Error.
+      failure:
+        message: "%{reason} Попробуйте ещё раз позже."
+        reasons:
+          http_error: "Служба поиска адресов ответила ошибкой."
+          timeout: "Служба поиска адресов не ответила вовремя."
+          unreachable: "Не удалось связаться со службой поиска адресов."
+          unreadable: "Не удалось прочитать ответ службы поиска адресов."
+          unknown: "При поиске адреса что-то пошло не так."
 
     dashboard:
       show:

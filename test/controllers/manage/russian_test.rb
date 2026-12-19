@@ -131,6 +131,24 @@ class Manage::RussianTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a failed lookup is explained in Russian" do
+    sign_in_as users(:admin)
+    @parish.update_columns(location_manual: false, city_location_manual: false, geocoding_status: "failed",
+                           geocoding_message: "failed:timeout", geocoded_at: 1.hour.ago)
+    message = "Служба поиска адресов не ответила вовремя. Попробуйте ещё раз позже."
+
+    get manage_parishes_path(locale: "ru")
+    map_cell = "##{ActionView::RecordIdentifier.dom_id(@parish, :map)}"
+    assert_select "#{map_cell} .badge", text: "Поиск не удался"
+    assert_select map_cell, text: /#{Regexp.escape(message)}/
+
+    with_fake_geocoder do
+      get edit_manage_parish_path(@parish)
+      assert_select "#parish_geocoding_status", text: /Поиск не удался.*#{Regexp.escape(message)}/m
+      assert_select "#parish_geocoding_status", text: /nominatim|Timed out/, count: 0
+    end
+  end
+
   test "parish flash messages and errors" do
     sign_in_as users(:admin)
 
