@@ -3,7 +3,7 @@ module Manage
   # Priests edit visits hosted by their own parishes but may not move them
   # to another icon or parish, and may not create or delete visits.
   class VisitsController < BaseController
-    SCHEDULE_ATTRIBUTES = %i[starts_on ends_on status schedule notes details_public_at].freeze
+    SCHEDULE_ATTRIBUTES = %i[starts_on ends_on status schedule notes details_public_at publish_details_now].freeze
     PLACEMENT_ATTRIBUTES = %i[icon_id parish_id].freeze
 
     before_action :require_privileged!, only: %i[new create]

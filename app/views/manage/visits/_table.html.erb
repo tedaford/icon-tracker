@@ -22,8 +22,10 @@
           <td>
             <% if visit.details_public? %>
               Yes
-            <% else %>
+            <% elsif visit.details_public_at %>
               From <%= time_tag visit.details_public_at, visit.details_public_at.strftime("%Y-%m-%d %H:%M %Z") %>
+            <% else %>
+              Hidden <span class="muted">(no publish time set)</span>
             <% end %>
           </td>
           <td class="actions">

@@ -108,9 +108,10 @@ To **add a visit**:
    Plain text is fine.
 7. Type any **notes**. These are shown publicly together with the schedule
    once the details are public. Plain text is fine.
-8. Set the **"Publish details at"** date and time, or leave it blank.
+8. Set the **"Publish details at"** date and time, or tick **Publish the
+   details now**.
    - Until that time, the public sees only the dates and the city/region.
-   - If you leave it blank, the details are published immediately.
+   - If you leave it blank, the details stay hidden until you set a time.
    - Times are in the site's time zone, which is named under the box.
 9. Save.
 
@@ -122,7 +123,7 @@ parish; ask them if you need that.
 A good habit: when a visit is first arranged, set the status to **tentative**
 and set the **"Publish details at"** time for when you are ready to announce
 the parish and schedule. When plans are firm, set the status to **confirmed**
-and let the publish time pass (or set it to now).
+and let the publish time pass (or tick **Publish the details now**).
 
 ## When do visit details become public?
 
@@ -144,8 +145,9 @@ the public website shows only:
 
 So you decide, per visit, when the world learns where the icon will be. A
 parish that is not yet ready to be named can still appear as a date and a
-city. If you leave the publish time blank, the details are published
-immediately — so set a time if you want to keep them hidden first.
+city. If you leave the publish time blank, the details stay hidden: nothing
+about the parish is published until someone sets a time or ticks **Publish
+the details now**.
 
 **A worked example.** Suppose the icon visits a parish from **10 to 12 May**,
 and you set **"Publish details at"** to **1 May, 09:00**.

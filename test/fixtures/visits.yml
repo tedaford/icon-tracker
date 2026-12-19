@@ -5,6 +5,7 @@ upcoming:
   ends_on: <%= 12.days.from_now.to_date %>
   status: confirmed
   schedule: "Saturday 6pm Vigil; Sunday 9am Divine Liturgy, Akathist after"
+  details_public_at: <%= 20.days.ago %>
 
 details_hidden:
   icon: pokrov
@@ -20,3 +21,4 @@ past:
   starts_on: <%= 60.days.ago.to_date %>
   ends_on: <%= 59.days.ago.to_date %>
   status: confirmed
+  details_public_at: <%= 90.days.ago %>
