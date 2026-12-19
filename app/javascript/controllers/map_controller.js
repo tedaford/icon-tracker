@@ -53,16 +53,22 @@ export default class extends Controller {
     this.maplibregl = maplibregl
     maplibregl.setWorkerUrl(new URL(this.workerUrlValue, document.baseURI).href)
 
-    this.map = new maplibregl.Map({
-      container: this.canvasTarget,
-      style: this.styleUrlValue,
-      bounds: this.bounds(),
-      fitBoundsOptions: { padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM },
-      attributionControl: { compact: false, customAttribution: ATTRIBUTION },
-      cooperativeGestures: this.isFramed(),
-      dragRotate: false,
-      pitchWithRotate: false
-    })
+    try {
+      this.map = new maplibregl.Map({
+        container: this.canvasTarget,
+        style: this.styleUrlValue,
+        bounds: this.bounds(),
+        fitBoundsOptions: { padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM },
+        attributionControl: { compact: false, customAttribution: ATTRIBUTION },
+        cooperativeGestures: this.isFramed(),
+        dragRotate: false,
+        pitchWithRotate: false
+      })
+    } catch (error) {
+      // MapLibre throws here when the browser has no WebGL 2.
+      this.fail(error)
+      return
+    }
     this.map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right")
     this.map.touchZoomRotate.disableRotation()
     // A missing worker or basemap style leaves an empty box: hide the map
