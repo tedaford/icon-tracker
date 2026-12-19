@@ -26,6 +26,29 @@ class EmbedTest < PublicSystemTestCase
     assert_clean_console
   end
 
+  test "the helper still resizes the frame when the host loads it after the frame" do
+    snippet = auto_height_snippet
+    helper_tag = snippet[%r{<script\b[^>]*/embed/v1\.js[^>]*></script>}] or flunk "no helper script in the snippet"
+    visit host_page(snippet.sub(helper_tag, ""))
+    frame = find("iframe[data-icon-tracker]")
+    within_frame(frame) { assert_text "St. Nicholas Orthodox Church" }
+    wait_until(message: "the frame never posted its height") { host_log["heights"].any? }
+
+    # Like a site builder that injects page scripts late: the frame has
+    # already said its height once, before anyone was listening.
+    execute_script(<<~JS, helper_tag)
+      var template = document.createElement("template");
+      template.innerHTML = arguments[0];
+      var script = document.createElement("script");
+      for (var attribute of template.content.querySelector("script").attributes) script.setAttribute(attribute.name, attribute.value);
+      document.body.appendChild(script);
+    JS
+
+    wait_until(timeout: 8, message: "the late helper never resized the frame") { frame_style_height(frame).end_with?("px") }
+    assert_not_equal 480, evaluate_script("Math.round(arguments[0].getBoundingClientRect().height)", frame)
+    assert_clean_console
+  end
+
   test "the plain snippet renders without any script on the host and keeps its height" do
     visit host_page(plain_snippet)
     frame = find("iframe[src*='/embed/icons/pokrov']")

@@ -27,14 +27,22 @@
       (function () {
         if (window.parent === window) return;
         var last = 0;
-        function post() {
+        function post(force) {
           var height = Math.ceil(document.documentElement.getBoundingClientRect().height);
-          if (height === last) return;
+          if (height === last && force !== true) return;
           last = height;
           window.parent.postMessage({ type: "icon-tracker:height", height: height }, "*");
         }
         if ("ResizeObserver" in window) new ResizeObserver(post).observe(document.body);
-        window.addEventListener("load", post);
+        window.addEventListener("load", function () {
+          post();
+          // The host's helper (v1.js) may only start listening after this
+          // frame has loaded (a deferred, cached or late-injected script),
+          // so say the height again a few times.
+          [ 500, 1500, 4000 ].forEach(function (delay) {
+            setTimeout(function () { post(true); }, delay);
+          });
+        });
         post();
       })();
     <% end %>
