@@ -262,9 +262,11 @@ accounts" and "Public, embed & management".
 ### Invitations
 
 - `/invitations` (index, new, create, destroy): for admins and guardians.
-- `GET/POST /invitations/accept`: accepting. The token arrives as
-  `?token=...`, is moved into the encrypted Rails session at once, and the
-  browser is redirected to the bare URL.
+- `GET/POST /invitations/accept`: accepting. The link is
+  `?locale=...&token=...` (the invitation's language, then the token). The
+  token is moved into the encrypted Rails session at once, and the browser
+  is redirected to the bare URL; the language stays, remembered in the
+  `locale` cookie.
 
 ### Admin (`/admin`)
 
