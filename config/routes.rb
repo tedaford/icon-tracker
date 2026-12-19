@@ -21,6 +21,7 @@ Rails.application.routes.draw do
   resources :invitations, only: %i[index new create destroy]
 
   namespace :admin do
+    resource :settings, only: %i[show update]
     resources :users, only: %i[index show update] do
       resource :auth_exception, only: %i[create destroy]
       resource :disablement, only: %i[create destroy]

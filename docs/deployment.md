@@ -119,6 +119,8 @@ value.
 | `SMTP_ADDRESS` | yes | SMTP server hostname. |
 | `SMTP_PORT` | yes | SMTP port, usually `587` (STARTTLS is used when offered). |
 | `TURNSTILE_SITE_KEY` | no | Cloudflare Turnstile site key. Leave unset to disable Turnstile. |
+| `GEOCODER_USER_AGENT` | no | User-Agent sent to the geocoding services (OpenStreetMap Nominatim, US Census Geocoder). Default: `IconTracker/1.0 (+https://<APP_HOST>)`. Set it to identify a fork differently, e.g. `MyIconSite/1.0 (+https://icons.example.org)`. Never put a personal email here. |
+| `GEOCODING_DISABLED` | no | `true` forces automatic geocoding off server-wide, overriding the admin switch. For emergencies prefer the switch at `/admin/settings`, which needs no redeploy. |
 
 The image owner (`KAMAL_REGISTRY_USERNAME`) is not a variable: the workflow
 takes the repository owner, lowercased.
@@ -364,3 +366,11 @@ Test a restore at least once.
   being deployed; set the optional `SOURCE_CODE_URL` repository variable to
   override it. If you run a modified copy, the AGPL requires you to offer its
   source to your users, so keep that link pointing at your modified code.
+- Parish addresses are geocoded in the background with OpenStreetMap
+  Nominatim, plus the US Census Geocoder for US addresses. Both are free and
+  need no API key. Geocoding is on whenever `APP_HOST` is set. Follow the
+  [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/).
+  The app already sends an identifying User-Agent, makes at most one request
+  per second and caches results. Don't bulk-geocode many parishes from the
+  console. The public map must credit "© OpenStreetMap contributors". Failed
+  lookups show in `/manage/parishes`, where editors can type coordinates.

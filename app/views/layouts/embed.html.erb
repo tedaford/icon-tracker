@@ -7,6 +7,12 @@
     <meta name="robots" content="noindex">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <%= stylesheet_link_tag "embed" %>
+    <%# Only an embed with a map loads any module script: the "embed" entry
+        point (Stimulus and the map controller), never Turbo. %>
+    <% if @map_stops.present? %>
+      <%= stylesheet_link_tag "maplibre-gl", "visit_map" %>
+      <%= javascript_importmap_tags "embed" %>
+    <% end %>
   </head>
   <body class="embed">
     <%= yield %>

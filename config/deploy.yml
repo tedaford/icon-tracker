@@ -14,6 +14,10 @@
 # Optional environment:
 #   DEPLOY_SSH_USER          SSH user on the server (default: root).
 #   TURNSTILE_SITE_KEY       Cloudflare Turnstile site key (blank disables Turnstile).
+#   GEOCODER_USER_AGENT      User-Agent for geocoding requests
+#                            (default: IconTracker/1.0 (+https://APP_HOST)).
+#   GEOCODING_DISABLED       "true" forces automatic geocoding off server-wide,
+#                            overriding the admin switch at /admin/settings.
 # Secrets are listed and documented in .kamal/secrets.
 #
 # Try it with dummy values: DEPLOY_HOST=192.0.2.1 APP_HOST=example.org ... bin/kamal config
@@ -69,6 +73,12 @@ env:
 <% end %>
 <% unless ENV["TURNSTILE_SITE_KEY"].to_s.empty? %>
     TURNSTILE_SITE_KEY: <%= ENV["TURNSTILE_SITE_KEY"].to_json %>
+<% end %>
+<% unless ENV["GEOCODER_USER_AGENT"].to_s.empty? %>
+    GEOCODER_USER_AGENT: <%= ENV["GEOCODER_USER_AGENT"].to_json %>
+<% end %>
+<% unless ENV["GEOCODING_DISABLED"].to_s.empty? %>
+    GEOCODING_DISABLED: <%= ENV["GEOCODING_DISABLED"].to_json %>
 <% end %>
 
     # Run the Solid Queue supervisor inside Puma. With a single server and

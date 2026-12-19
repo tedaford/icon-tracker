@@ -49,7 +49,9 @@ module Manage
     end
 
     def parish_params
-      params.expect(parish: %i[name jurisdiction address city region country latitude longitude website])
+      params.expect(parish: %i[name jurisdiction address city region country website
+                               latitude longitude location_manual
+                               city_latitude city_longitude city_location_manual geocode_again])
     end
   end
 end

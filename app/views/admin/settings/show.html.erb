@@ -1,0 +1,59 @@
+<% content_for :title, "Settings · Icon Tracker" %>
+
+<main>
+  <h1>Settings</h1>
+
+  <section aria-labelledby="geocoding-heading">
+    <h2 id="geocoding-heading">Automatic location lookup</h2>
+
+    <p>
+      When a parish is created or its address changes, its map points are looked up from
+      OpenStreetMap Nominatim (and the US Census Bureau for US addresses). Turn this off in an
+      emergency, for example if a provider asks us to stop or starts returning bad results.
+      Editors can still type coordinates by hand while it is off.
+    </p>
+
+    <% if Geocoder.disabled_by_environment? %>
+      <p class="flash flash--alert" role="status">
+        Forced off on the server (<code>GEOCODING_DISABLED</code> is set). This switch has no effect
+        until that is removed.
+      </p>
+    <% elsif Geocoder.user_agent.blank? %>
+      <p class="flash flash--alert" role="status">
+        Off on this server because neither <code>GEOCODER_USER_AGENT</code> nor
+        <code>APP_HOST</code> is set.
+      </p>
+    <% end %>
+
+    <p>
+      Current state:
+      <strong id="geocoding_state"><%= Geocoder.enabled? ? "On" : "Off" %></strong>
+    </p>
+
+    <%= form_with model: @setting, url: admin_settings_path, method: :patch do |form| %>
+      <% if @setting.errors.any? %>
+        <div class="flash flash--alert" role="alert">
+          <%= @setting.errors.full_messages.to_sentence %>
+        </div>
+      <% end %>
+
+      <fieldset>
+        <legend>Lookup</legend>
+        <p>
+          <%= form.radio_button :geocoding_enabled, true %>
+          <%= form.label :geocoding_enabled_true, "On" %>
+        </p>
+        <p>
+          <%= form.radio_button :geocoding_enabled, false %>
+          <%= form.label :geocoding_enabled_false, "Off" %>
+        </p>
+        <p>
+          <%= form.label :geocoding_disabled_reason, "Reason (required when turning it off)" %>
+          <%= form.text_area :geocoding_disabled_reason, rows: 2 %>
+        </p>
+      </fieldset>
+
+      <%= form.submit "Save" %>
+    <% end %>
+  </section>
+</main>

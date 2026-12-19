@@ -115,6 +115,29 @@ accepts one only if:
 It then sets that iframe's `style.height`. It reads and runs nothing else.
 Without `v1.js` the messages are simply ignored.
 
+### Optional: a map of the upcoming visits
+
+Add `?map=1` to the embed URL (in either snippet) to show a small
+interactive map above the list, with a "Play journey" button:
+
+```html
+<iframe src="https://ICON-TRACKER-HOST/embed/icons/pokrov?map=1" ...></iframe>
+```
+
+- It is opt-in because it is heavier: the map library is about 450 kB
+  gzipped (cached after the first visit), plus map tiles. Give the frame
+  about 320 px more height.
+- It follows the privacy rule: a visit whose details are not public yet is
+  shown at its city only, never at the parish.
+- It works in both sandbox variants above, with or without
+  `allow-same-origin`. It uses no cookies or storage of its own.
+- Without JavaScript or WebGL 2 the map stays hidden and the list is
+  shown as usual.
+- The basemap comes from [OpenFreeMap](https://openfreemap.org/) (map data
+  © OpenStreetMap contributors, © OpenMapTiles). The framed page loads its
+  tiles directly from `tiles.openfreemap.org`, so that service sees the
+  visitor's IP address, as any map would.
+
 ## 3. JSON
 
 For sites that want to render the schedule themselves:
