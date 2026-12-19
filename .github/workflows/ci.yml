@@ -121,81 +121,81 @@ jobs:
       - name: Check that seeds load
         run: bin/rails db:seed:replant
 
-# Builds the production image (without pushing it) on the same architecture
-# as the server, then boots it with dummy production settings and checks that
-# /up and the home page answer. This catches a broken Dockerfile, assets that
-# fail to precompile and missing boot-time settings before anything is merged.
-docker_build:
-  name: docker_build
-  runs-on: ubuntu-24.04-arm
-  timeout-minutes: 30
-  steps:
-    - name: Checkout code
-      uses: actions/checkout@v7
-      with:
-        persist-credentials: false
+  # Builds the production image (without pushing it) on the same architecture
+  # as the server, then boots it with dummy production settings and checks that
+  # /up and the home page answer. This catches a broken Dockerfile, assets that
+  # fail to precompile and missing boot-time settings before anything is merged.
+  docker_build:
+    name: docker_build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-    - name: Set up Docker Buildx
-      uses: docker/setup-buildx-action@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
 
-    - name: Build image
-      uses: docker/build-push-action@v7
-      with:
-        context: .
-        platforms: linux/arm64
-        push: false
-        load: true
-        tags: icon-tracker:ci
-        cache-from: type=gha
-        cache-to: type=gha,mode=max
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/arm64
+          push: false
+          load: true
+          tags: icon-tracker:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
-    - name: Boot the container
-      run: |
-        # Throwaway values: production refuses to boot without them. They
-        # only live for this job.
-        docker run --detach --name icon-tracker-ci \
-          --publish 127.0.0.1:8080:80 \
-          --memory 768m \
-          --env SECRET_KEY_BASE="$(openssl rand -hex 64)" \
-          --env ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY="$(openssl rand -hex 16)" \
-          --env ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY="$(openssl rand -hex 16)" \
-          --env ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT="$(openssl rand -hex 16)" \
-          --env APP_HOST=localhost \
-          --env MAIL_FROM=noreply@example.org \
-          --env SMTP_ADDRESS=smtp.example.org \
-          --env SMTP_PORT=587 \
-          --env SOLID_QUEUE_IN_PUMA=true \
-          --env RAILS_MAX_THREADS=3 \
-          --env GEOCODING_DISABLED=true \
-          icon-tracker:ci
+      - name: Boot the container
+        run: |
+          # Throwaway values: production refuses to boot without them. They
+          # only live for this job.
+          docker run --detach --name icon-tracker-ci \
+            --publish 127.0.0.1:8080:80 \
+            --memory 768m \
+            --env SECRET_KEY_BASE="$(openssl rand -hex 64)" \
+            --env ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY="$(openssl rand -hex 16)" \
+            --env ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY="$(openssl rand -hex 16)" \
+            --env ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT="$(openssl rand -hex 16)" \
+            --env APP_HOST=localhost \
+            --env MAIL_FROM=noreply@example.org \
+            --env SMTP_ADDRESS=smtp.example.org \
+            --env SMTP_PORT=587 \
+            --env SOLID_QUEUE_IN_PUMA=true \
+            --env RAILS_MAX_THREADS=3 \
+            --env GEOCODING_DISABLED=true \
+            icon-tracker:ci
 
-    - name: Check /up and the home page
-      run: |
-        # Thruster listens on port 80 in the container. /up is exempt from the
-        # host check and the HTTPS redirect; the home page is served because
-        # config.assume_ssl treats every request as HTTPS and APP_HOST is
-        # localhost. The first answer can take a while: the entrypoint runs
-        # db:prepare first.
-        for attempt in $(seq 1 60); do
-          if curl -fsS --max-time 5 http://localhost:8080/up > /dev/null 2>&1; then
-            echo "/up answered after ${attempt} attempt(s)"
-            curl -fsS --max-time 10 -o /dev/null http://localhost:8080/
-            echo "Home page answered"
-            exit 0
-          fi
-          if [ "$(docker inspect -f '{{.State.Running}}' icon-tracker-ci)" != "true" ]; then
-            echo "::error::The container exited"
-            exit 1
-          fi
-          sleep 1
-        done
-        echo "::error::/up did not answer within 60 seconds"
-        exit 1
+      - name: Check /up and the home page
+        run: |
+          # Thruster listens on port 80 in the container. /up is exempt from the
+          # host check and the HTTPS redirect; the home page is served because
+          # config.assume_ssl treats every request as HTTPS and APP_HOST is
+          # localhost. The first answer can take a while: the entrypoint runs
+          # db:prepare first.
+          for attempt in $(seq 1 60); do
+            if curl -fsS --max-time 5 http://localhost:8080/up > /dev/null 2>&1; then
+              echo "/up answered after ${attempt} attempt(s)"
+              curl -fsS --max-time 10 -o /dev/null http://localhost:8080/
+              echo "Home page answered"
+              exit 0
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' icon-tracker-ci)" != "true" ]; then
+              echo "::error::The container exited"
+              exit 1
+            fi
+            sleep 1
+          done
+          echo "::error::/up did not answer within 60 seconds"
+          exit 1
 
-    - name: Container logs
-      if: failure()
-      run: docker logs icon-tracker-ci || true
+      - name: Container logs
+        if: failure()
+        run: docker logs icon-tracker-ci || true
 
-    - name: Stop the container
-      if: always()
-      run: docker rm --force icon-tracker-ci || true
+      - name: Stop the container
+        if: always()
+        run: docker rm --force icon-tracker-ci || true
