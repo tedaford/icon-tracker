@@ -1,0 +1,138 @@
+# The public site and the embed: the icon pages, the embed, the testimony
+# form, the privacy page's title and the map. The Russian twin is
+# public.ru.yml; see docs/translation.md.
+en:
+  icons:
+    index:
+      title: "Traveling icons"
+      eyebrow: "Visits of wonderworking icons"
+      lede: "Where the icons will be, and where they have been."
+      next_visit: "Next visit: %{visit}"
+      no_upcoming: "No upcoming visits announced."
+      none_published: "No icons have been published yet."
+    show:
+      draft_title: "Draft preview."
+      draft_text: "This icon is not published; only its managers can see this page."
+      eyebrow: "Traveling icon"
+      feast_days: "Feast days"
+      contact: "Contact"
+      next_visit: "Next visit"
+      journey_map: "Journey map"
+      upcoming_visits: "Upcoming visits"
+      no_upcoming: "No upcoming visits have been announced yet."
+      history: "History"
+      past_visits: "Past visits"
+      testimonies: "Testimonies"
+      no_testimonies: "No testimonies have been published yet."
+      share_testimony: "Share a testimony"
+      embed_this: "Embed this"
+    visit:
+      schedule: "Schedule:"
+      announced_on: "The host parish and schedule will be announced on %{date}."
+      announced_later: "The host parish and schedule will be announced later."
+    map:
+      label: "Map of visits"
+      play: "Play journey"
+      legend_past: "Past visit and route"
+      legend_confirmed: "Upcoming, confirmed"
+      legend_tentative: "Upcoming, tentative"
+      legend_city: "City only: the exact place will be announced later"
+    embed_snippets:
+      intro: "Parishes may show this icon's upcoming visits on their own website. Copy this code into your page. It needs no script and updates itself."
+      preview: "Preview the embed"
+      language_label: "Language of the embedded schedule:"
+      language_browser: "Each visitor's browser language"
+      language_hint: "The embed cannot tell which language your website is in. Choose one here, or let each visitor see the schedule in their browser's language."
+      code: "Embed code"
+      auto_summary: "Optional: let the frame grow to fit its content"
+      auto_text_html: "Use this instead if you want the frame to adjust its height automatically. The small helper script is versioned and never changes, so the <code>integrity</code> hash pins it to the exact file."
+      auto_code: "Embed code with auto-height"
+      json: "Developers can also read the schedule as JSON:"
+      # The iframe's title attribute, read by screen readers on the host page.
+      frame_title: "Upcoming visits: %{icon}"
+  embeds:
+    show:
+      title: "Upcoming visits · %{icon}"
+      upcoming: "Upcoming visits"
+      to_be_announced: "Parish and schedule to be announced."
+      no_upcoming: "No upcoming visits have been announced yet."
+      full_schedule: "Full schedule, history and testimonies"
+      language: "Language"
+  testimonies:
+    # Testimony#public_attribution when the visitor gave no name.
+    anonymous: "Anonymous"
+    form:
+      intro: "Have you prayed before this icon? You may share your experience. Every testimony is read by a moderator before it is published."
+      errors_heading: "Please correct the following:"
+      body: "Your testimony"
+      body_hint: "Plain text only. Up to 5,000 characters."
+      visit: "Which visit? (optional)"
+      visit_blank: "Not about a particular visit"
+      display_name: "Name to show (optional)"
+      display_name_hint: "For example “Maria, Chicago”. Leave blank to appear as “%{anonymous}”."
+      contact: "Email or phone (optional, private)"
+      contact_hint: "Only the moderators see this, in case they need to ask you something. It is never published."
+      honeypot: "Leave this field empty"
+      consent: "I agree that this testimony, with the name above, may be published on this website."
+      submit: "Send testimony"
+    new:
+      title: "Share a testimony · %{icon}"
+      heading: "Share a testimony"
+    create:
+      thanks: "Thank you. Your testimony was received and will appear after a moderator reviews it."
+      rate_limited: "Too many submissions. Please try again later."
+  # Standalone month names ("December 2026" under a testimony). Rails'
+  # date.month_names are the forms used inside a date, which in Russian
+  # differ ("19 декабря").
+  date:
+    standalone_month_names:
+      -
+      - January
+      - February
+      - March
+      - April
+      - May
+      - June
+      - July
+      - August
+      - September
+      - October
+      - November
+      - December
+  activerecord:
+    attributes:
+      testimony:
+        body: "Testimony"
+        display_name: "Name to show"
+        contact: "Contact"
+        consent_to_publish: "Consent to publish"
+        visit: "Visit"
+    errors:
+      models:
+        testimony:
+          attributes:
+            base:
+              turnstile_failed: "We could not verify that you are not a robot. Please try again."
+            visit:
+              wrong_icon: "must be a visit of this icon"
+  # Text for JavaScript controllers (ApplicationHelper#js_messages).
+  js:
+    map:
+      play: "Play journey"
+      stop: "Stop"
+      stop_of: "Stop %{index} of %{total}: %{description}"
+      end: "End of the journey."
+      attribution: "© OpenStreetMap contributors"
+      # MapLibre's own controls and hints.
+      map_title: "Map"
+      marker_title: "Map marker"
+      zoom_in: "Zoom in"
+      zoom_out: "Zoom out"
+      close_popup: "Close popup"
+      toggle_attribution: "Toggle attribution"
+      map_feedback: "Map feedback"
+      ctrl_scroll: "Use Ctrl + scroll to zoom the map"
+      cmd_scroll: "Use ⌘ + scroll to zoom the map"
+      two_fingers: "Use two fingers to move the map"
+    turnstile:
+      load_failed: "The spam check could not load. Please reload the page and try again."

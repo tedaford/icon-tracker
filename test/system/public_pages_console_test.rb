@@ -36,6 +36,25 @@ class PublicPagesConsoleTest < PublicSystemTestCase
     assert_clean_page
   end
 
+  test "the public pages in Russian" do
+    visit root_path(locale: "ru")
+    assert_selector "h1", text: "Путешествующие иконы"
+    assert_clean_page
+
+    visit icon_path(icons(:pokrov))
+    assert_selector "#upcoming-heading", text: "Предстоящие посещения"
+    assert_button "Показать путь", wait: MAP_LOAD_TIMEOUT
+    assert_clean_page
+
+    visit embed_icon_path(icons(:pokrov), locale: "ru", map: 1)
+    assert_button "Показать путь", wait: MAP_LOAD_TIMEOUT
+    assert_clean_page
+
+    visit privacy_path
+    assert_selector "h1", text: "Конфиденциальность"
+    assert_clean_page
+  end
+
   test "sign-in page" do
     visit new_session_path
     assert_selector "h1", text: "Sign in"
