@@ -1,4 +1,8 @@
-<%= form_with model: [ icon, testimony ], url: icon_testimonies_path(icon), class: "testimony-form" do |form| %>
+<%# A full-page submit, not Turbo: the icon page asks Turbo for a full reload
+    (its map needs the page's own CSP), so after a Turbo submit the redirect
+    was fetched twice and the confirmation flash was used up by the first,
+    unseen, response. %>
+<%= form_with model: [ icon, testimony ], url: icon_testimonies_path(icon), class: "testimony-form", data: { turbo: false } do |form| %>
   <p>
     Have you prayed before this icon? You may share your experience. Every
     testimony is read by a moderator before it is published.

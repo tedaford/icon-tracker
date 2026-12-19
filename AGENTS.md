@@ -56,6 +56,7 @@ bin/importmap audit
 bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error
 bin/rails test
 env RAILS_ENV=test bin/rails db:seed:replant
+bin/rails test:system   # headless Chrome; downloads it on first run if missing
 ```
 
 GitHub CI (`.github/workflows/ci.yml`) runs the same checks as four jobs,
@@ -230,6 +231,12 @@ test/test_helpers/       session_test_helper.rb, env_test_helper.rb
   ceremonies (`user_consenting: false` makes prompts fail);
   `browser_console_errors` returns console errors (CSP violations included)
   since the last call. Browser tests must never touch the network.
+- Browser tests of public pages subclass `PublicSystemTestCase`
+  (`test/test_helpers/public_system_test_case.rb`): WebGL in software for
+  the map, no internet (external requests are blocked; the basemap style is
+  a local stub, add others with `@devtools.stub`), and `assert_clean_console`
+  for console errors, including those inside cross-origin iframes.
+  `EmbedHostServer.page(html)` serves a host page on another origin.
 
 ## Commits and pull requests
 

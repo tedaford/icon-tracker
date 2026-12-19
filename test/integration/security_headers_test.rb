@@ -109,6 +109,14 @@ class SecurityHeadersTest < ActionDispatch::IntegrationTest
     # cross-origin requests; production serves /assets from public/ with
     # this header.
     assert_equal "*", Rails.application.config.public_file_server.headers["access-control-allow-origin"]
+
+    # Development and test serve them through Propshaft instead
+    # (AssetCrossOriginReads); the browser tests rely on this.
+    [ "embed.js", "maplibre-gl.js", "maplibre-gl-worker.js" ].each do |asset|
+      get ActionController::Base.helpers.asset_path(asset)
+      assert_response :success
+      assert_equal "*", response.headers["Access-Control-Allow-Origin"], asset
+    end
   end
 
   test "the embed helper script can be loaded cross-origin for SRI" do
