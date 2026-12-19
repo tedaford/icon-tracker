@@ -33,6 +33,21 @@ class InvitationFlowTest < ActionDispatch::IntegrationTest
     assert_redirected_to account_setup_path, "no credential yet"
   end
 
+  test "the acceptance page escapes the names it interpolates, in every language" do
+    invitations(:pending_priest).update!(name: "<em>New</em> Priest")
+    users(:guardian).update!(name: "<b>Nectarios</b>")
+
+    [ "en", "ru" ].each do |locale|
+      get invitation_acceptance_path(token: TOKEN, locale:)
+      follow_redirect!
+
+      assert_select "strong", "<em>New</em> Priest"
+      assert_select "p em", count: 0
+      assert_select "p b", count: 0
+      assert_includes response.body, "&lt;b&gt;Nectarios&lt;/b&gt;"
+    end
+  end
+
   test "an invitation can be used only once" do
     get invitation_acceptance_path(token: TOKEN)
     post invitation_acceptance_path
@@ -161,7 +176,7 @@ class InvitationFlowTest < ActionDispatch::IntegrationTest
 
     mail = ActionMailer::Base.deliveries.last
     assert_equal [ "theodora@example.org" ], mail.to
-    url = mail.text_part.body.to_s[%r{http://\S+/invitations/accept\?token=\S+}]
+    url = mail.text_part.body.to_s[%r{http://\S+/invitations/accept\?locale=en&token=\S+}]
     assert url, "email contains the acceptance link"
 
     get url

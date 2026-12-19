@@ -1,18 +1,14 @@
-<% content_for :title, "Invite someone" %>
+<% content_for :title, t(".title") %>
 
 <main>
-  <h1>Invite someone</h1>
+  <h1><%= t(".title") %></h1>
 
-  <p>
-    The invitation link is emailed to them and is valid for 7 days. Inviting
-    someone who already has an account replaces their passkeys and password
-    once they accept, which is how a lost device is recovered.
-  </p>
+  <p><%= t(".intro") %></p>
 
   <%= form_with model: @invitation do |form| %>
     <% if @invitation.errors.any? %>
       <div role="alert">
-        <h2>The invitation couldn't be sent:</h2>
+        <h2><%= t(".errors_heading") %></h2>
         <ul>
           <% @invitation.errors.full_messages.each do |message| %>
             <li><%= message %></li>
@@ -22,44 +18,48 @@
     <% end %>
 
     <fieldset>
-      <legend>Who</legend>
+      <legend><%= t(".who") %></legend>
       <p>
-        <%= form.label :name, "Name (as it should appear, without title)" %>
+        <%= form.label :name, t(".name_label") %>
         <%= form.text_field :name, required: true %>
       </p>
       <p>
-        <%= form.label :email_address, "Email address" %>
+        <%= form.label :email_address, t(".email_label") %>
         <%= form.email_field :email_address, required: true %>
+      </p>
+      <p>
+        <%= form.label :locale, t(".locale_label") %>
+        <%= form.select :locale, invitation_locale_options %>
       </p>
     </fieldset>
 
     <fieldset>
-      <legend>Role and responsibilities</legend>
+      <legend><%= t(".role_legend") %></legend>
       <% if @roles.many? %>
         <p>
           <%= form.label :role %>
-          <%= form.select :role, @roles.map { |role| [ role.capitalize, role ] } %>
+          <%= form.select :role, role_options(@roles) %>
         </p>
       <% else %>
-        <p>They will be invited as a <strong>priest</strong>.</p>
+        <p><%= t(".priest_only_html") %></p>
       <% end %>
 
       <% if @icons.any? %>
         <p>
-          <%= form.label :icon_id, "Icon they look after (makes them a steward)" %>
-          <%= form.collection_select :icon_id, @icons, :id, :name, include_blank: "None" %>
+          <%= form.label :icon_id, t(".icon_label") %>
+          <%= form.collection_select :icon_id, @icons, :id, ->(icon) { icon.translated(:name) }, include_blank: t(".none") %>
         </p>
       <% end %>
 
       <p>
-        <%= form.label :parish_id, "Parish they serve" %>
+        <%= form.label :parish_id, t(".parish_label") %>
         <%= form.collection_select :parish_id, @parishes, :id, :name,
-              { include_blank: Current.user.admin? ? "None" : "Choose a parish" }, required: !Current.user.admin? %>
+              { include_blank: Current.user.admin? ? t(".none") : t(".choose_parish") }, required: !Current.user.admin? %>
       </p>
     </fieldset>
 
-    <p><%= form.submit "Send invitation" %></p>
+    <p><%= form.submit t(".submit") %></p>
   <% end %>
 
-  <p><%= link_to "Back to invitations", invitations_path %></p>
+  <p><%= link_to t(".back"), invitations_path %></p>
 </main>

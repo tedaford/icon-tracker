@@ -1,22 +1,18 @@
-<% content_for :title, "Accept invitation" %>
+<% content_for :title, t(".title") %>
 
 <main>
-  <h1>Welcome to <%= site_name %></h1>
+  <h1><%= t(".heading", site: site_name) %></h1>
 
   <p>
-    <%= @invitation.invited_by.display_name %> invited
-    <strong><%= @invitation.name %></strong> (<%= @invitation.email_address %>)
-    to join as a <strong><%= @invitation.role %></strong>.
+    <%= t(".invited_html", inviter: @invitation.invited_by.display_name,
+          name: tag.strong(@invitation.name), email: @invitation.email_address,
+          role: tag.strong(t("invitations.as_role.#{@invitation.role}"))) %>
   </p>
   <% if @invitation.icon || @invitation.parish %>
-    <p>You will be able to help with: <%= @invitation.scope_label %>.</p>
+    <p><%= t(".scope", assignment: @invitation.scope_label) %></p>
   <% end %>
 
-  <p>
-    After accepting you will set up a passkey (or, where allowed, a password
-    with an authenticator app). If you already had an account, its old
-    passkeys and password stop working.
-  </p>
+  <p><%= t(".next_steps") %></p>
 
-  <%= button_to "Accept invitation", invitation_acceptance_path %>
+  <%= button_to t(".accept"), invitation_acceptance_path %>
 </main>

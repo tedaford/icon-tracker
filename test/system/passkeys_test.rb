@@ -62,27 +62,26 @@ class PasskeysTest < ApplicationSystemTestCase
   end
 
   test "cancelling the passkey prompt shows a message and signs no one in" do
-    add_virtual_authenticator
-    accept_guardian_invitation
-    create_passkey "Laptop"
-    assert_passkey_listed "Laptop"
-    sign_out
+    with_declining_authenticator do
+      visit new_session_path
+      click_on "Sign in with a passkey"
 
-    @virtual_authenticators.each(&:remove!)
-    @virtual_authenticators.clear
-    add_virtual_authenticator(user_consenting: false)
-    # Chrome treats a declined prompt like one nobody answered: the request
-    # fails when its timeout runs out. Shorten that from two minutes.
-    timeout = WebAuthn.configuration.credential_options_timeout
-    WebAuthn.configuration.credential_options_timeout = 1_000
-    visit new_session_path
-    click_on "Sign in with a passkey"
+      assert_selector "[role=alert]", text: "The passkey request was cancelled or timed out.", wait: 10
+      assert_button "Sign in with a passkey", disabled: false
+      assert_no_button "Sign out"
+    end
+  end
 
-    assert_selector "[role=alert]", text: "The passkey request was cancelled or timed out.", wait: 10
-    assert_button "Sign in with a passkey", disabled: false
-    assert_no_button "Sign out"
-  ensure
-    WebAuthn.configuration.credential_options_timeout = timeout if timeout
+  test "in Russian, a cancelled passkey prompt says so in Russian" do
+    with_declining_authenticator do
+      visit new_session_path(locale: "ru")
+      click_on "Войти с ключом доступа"
+
+      assert_selector "[role=alert]", text: "Запрос ключа доступа отменён или время ожидания истекло.", wait: 10
+      assert_button "Войти с ключом доступа", disabled: false
+      assert_no_button "Выйти"
+      assert_empty browser_console_errors
+    end
   end
 
   test "a passkey removed from the account no longer signs in" do
@@ -98,7 +97,7 @@ class PasskeysTest < ApplicationSystemTestCase
     visit new_session_path
     click_on "Sign in with a passkey"
 
-    assert_selector "[role=alert]", text: Authentication::GENERIC_FAILURE
+    assert_selector "[role=alert]", text: Authentication.generic_failure
     assert_no_button "Sign out"
   end
 
@@ -111,6 +110,27 @@ class PasskeysTest < ApplicationSystemTestCase
   end
 
   private
+
+  # A guardian with a registered passkey, signed out, whose device now
+  # declines every passkey prompt.
+  def with_declining_authenticator
+    add_virtual_authenticator
+    accept_guardian_invitation
+    create_passkey "Laptop"
+    assert_passkey_listed "Laptop"
+    sign_out
+
+    @virtual_authenticators.each(&:remove!)
+    @virtual_authenticators.clear
+    add_virtual_authenticator(user_consenting: false)
+    # Chrome treats a declined prompt like one nobody answered: the request
+    # fails when its timeout runs out. Shorten that from two minutes.
+    timeout = WebAuthn.configuration.credential_options_timeout
+    WebAuthn.configuration.credential_options_timeout = 1_000
+    yield
+  ensure
+    WebAuthn.configuration.credential_options_timeout = timeout if timeout
+  end
 
   def accept_guardian_invitation
     invitation = Invitation.create!(email_address: GUARDIAN_EMAIL, name: "New Guardian", role: "guardian",

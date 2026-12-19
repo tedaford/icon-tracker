@@ -8,8 +8,7 @@ class Admin::SettingsController < Admin::BaseController
 
   def update
     if @setting.update(setting_params)
-      state = @setting.geocoding_enabled? ? "on" : "off"
-      redirect_to admin_settings_path, notice: "Automatic location lookup is #{state}."
+      redirect_to admin_settings_path, notice: @setting.geocoding_enabled? ? t(".turned_on") : t(".turned_off")
     else
       render :show, status: :unprocessable_entity
     end

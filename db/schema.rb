@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_020000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -78,6 +78,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_010000) do
     t.datetime "accepted_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "locale", default: "en", null: false
     t.index ["icon_id"], name: "index_invitations_on_icon_id"
     t.index ["invited_by_id"], name: "index_invitations_on_invited_by_id"
     t.index ["parish_id"], name: "index_invitations_on_parish_id"

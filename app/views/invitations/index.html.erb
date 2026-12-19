@@ -1,21 +1,22 @@
-<% content_for :title, "Invitations" %>
+<% content_for :title, t(".title") %>
 
 <main>
-  <h1>Pending invitations</h1>
+  <h1><%= t(".heading") %></h1>
 
-  <p><%= link_to "Invite someone", new_invitation_path %></p>
+  <p><%= link_to t(".invite"), new_invitation_path %></p>
 
   <% if @invitations.any? %>
     <table>
       <thead>
         <tr>
-          <th scope="col">Name</th>
-          <th scope="col">Email</th>
-          <th scope="col">Role</th>
-          <th scope="col">Scope</th>
-          <th scope="col">Invited by</th>
-          <th scope="col">Expires</th>
-          <th scope="col">Actions</th>
+          <th scope="col"><%= t(".name") %></th>
+          <th scope="col"><%= t(".email") %></th>
+          <th scope="col"><%= t(".role") %></th>
+          <th scope="col"><%= t(".scope") %></th>
+          <th scope="col"><%= t(".language") %></th>
+          <th scope="col"><%= t(".invited_by") %></th>
+          <th scope="col"><%= t(".expires") %></th>
+          <th scope="col"><%= t(".actions") %></th>
         </tr>
       </thead>
       <tbody>
@@ -23,19 +24,20 @@
           <tr id="<%= dom_id(invitation) %>">
             <td><%= invitation.name %></td>
             <td><%= invitation.email_address %></td>
-            <td><%= invitation.role %></td>
+            <td><%= role_name(invitation.role) %></td>
             <td><%= invitation.scope_label %></td>
+            <td lang="<%= invitation.locale %>"><%= t("language_name", locale: invitation.locale) %></td>
             <td><%= invitation.invited_by.display_name %></td>
             <td><%= l invitation.expires_at.to_date, format: :long %></td>
             <td>
-              <%= button_to "Revoke", invitation_path(invitation), method: :delete,
-                    form: { data: { turbo_confirm: "Revoke the invitation to #{invitation.email_address}?" } } %>
+              <%= button_to t(".revoke"), invitation_path(invitation), method: :delete,
+                    form: { data: { turbo_confirm: t(".revoke_confirm", email: invitation.email_address) } } %>
             </td>
           </tr>
         <% end %>
       </tbody>
     </table>
   <% else %>
-    <p>No pending invitations.</p>
+    <p><%= t(".none") %></p>
   <% end %>
 </main>

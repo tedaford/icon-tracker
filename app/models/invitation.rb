@@ -12,6 +12,7 @@ class Invitation < ApplicationRecord
   normalizes :email_address, with: ->(e) { e.strip.downcase }
   validates :email_address, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :name, presence: true
+  validates :locale, inclusion: { in: -> { I18n.available_locales.map(&:to_s) } }
   validate :inviter_has_authority, :invitee_can_be_invited, on: :create
   validate :icon_scope_only_for_guardians
 
@@ -44,7 +45,7 @@ class Invitation < ApplicationRecord
   def pending? = accepted_at.nil? && expires_at.future?
 
   def scope_label
-    [ icon&.name, parish&.name ].compact.join(", ").presence || "No icon or parish scope"
+    [ icon&.translated(:name), parish&.name ].compact.join(", ").presence || I18n.t("invitations.no_scope")
   end
 
   # Creates the account (or reuses the existing one with this email, wiping
@@ -86,18 +87,18 @@ class Invitation < ApplicationRecord
     return if invited_by.nil?
 
     if invited_by.disabled? || !invited_by.privileged?
-      errors.add(:base, "You are not allowed to send invitations")
+      errors.add(:base, :not_allowed)
     elsif invited_by.guardian?
-      errors.add(:role, "must be priest when invited by a guardian") unless priest?
-      errors.add(:parish, "must be chosen when invited by a guardian") if parish.nil?
-      errors.add(:icon, "can only be granted by an administrator") if icon.present?
+      errors.add(:role, :priest_only) unless priest?
+      errors.add(:parish, :required_by_guardian) if parish.nil?
+      errors.add(:icon, :admin_only) if icon.present?
     end
   end
 
   # Icon stewardship only means something for guardians (see
   # User#effective_icon_stewardships), so don't hand it to other roles.
   def icon_scope_only_for_guardians
-    errors.add(:icon, "can only be granted to guardians") if icon.present? && !guardian?
+    errors.add(:icon, :guardians_only) if icon.present? && !guardian?
   end
 
   def invitee_can_be_invited
@@ -105,9 +106,9 @@ class Invitation < ApplicationRecord
     return if existing.nil?
 
     if existing.disabled?
-      errors.add(:email_address, "belongs to a disabled account; an administrator must re-enable it first")
+      errors.add(:email_address, :disabled_account)
     elsif !invited_by&.admin? && existing.privileged?
-      errors.add(:email_address, "belongs to an account only an administrator can re-invite")
+      errors.add(:email_address, :admin_only_reinvite)
     end
   end
 

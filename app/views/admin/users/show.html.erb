@@ -1,31 +1,31 @@
-<% content_for :title, "#{@user.display_name} · Users" %>
+<% content_for :title, t(".title", name: @user.display_name) %>
 
 <main>
   <h1><%= @user.display_name %></h1>
 
   <dl>
-    <dt>Email</dt><dd><%= @user.email_address %></dd>
-    <dt>Role</dt><dd><%= @user.role %></dd>
-    <dt>Status</dt><dd><%= @user.disabled? ? "Disabled since #{l @user.disabled_at, format: :long}" : "Active" %></dd>
-    <dt>Passkeys</dt><dd><%= @user.passkey_credentials.count %></dd>
-    <dt>Password + TOTP</dt><dd><%= @user.otp_enabled? ? "Enrolled" : "Not enrolled" %></dd>
-    <dt>Must use a passkey</dt><dd><%= @user.passkey_required? ? "Yes" : "No" %></dd>
-    <dt>Icons</dt><dd><%= @user.stewarded_icons.map(&:name).to_sentence.presence || "None" %></dd>
-    <dt>Parishes</dt><dd><%= @user.parishes.map(&:name).to_sentence.presence || "None" %></dd>
-    <dt>Invited by</dt><dd><%= @user.invited_by&.display_name || "—" %></dd>
+    <dt><%= t(".email") %></dt><dd><%= @user.email_address %></dd>
+    <dt><%= t(".role") %></dt><dd><%= role_name(@user.role) %></dd>
+    <dt><%= t(".status") %></dt><dd><%= @user.disabled? ? t(".disabled_since", date: l(@user.disabled_at, format: :long)) : t(".active") %></dd>
+    <dt><%= t(".passkeys") %></dt><dd><%= @user.passkey_credentials.count %></dd>
+    <dt><%= t(".password_and_totp") %></dt><dd><%= @user.otp_enabled? ? t(".enrolled") : t(".not_enrolled") %></dd>
+    <dt><%= t(".passkey_required") %></dt><dd><%= @user.passkey_required? ? t(".answer_yes") : t(".answer_no") %></dd>
+    <dt><%= t(".icons") %></dt><dd><%= @user.stewarded_icons.map { |icon| icon.translated(:name) }.to_sentence.presence || t(".none") %></dd>
+    <dt><%= t(".parishes") %></dt><dd><%= @user.parishes.map(&:name).to_sentence.presence || t(".none") %></dd>
+    <dt><%= t(".invited_by") %></dt><dd><%= @user.invited_by&.display_name || "—" %></dd>
   </dl>
 
   <% if @user == Current.user %>
-    <p>This is your own account. Another administrator must change its role or disable it.</p>
+    <p><%= t(".own_account") %></p>
   <% else %>
     <section aria-labelledby="role-heading">
-      <h2 id="role-heading">Role</h2>
+      <h2 id="role-heading"><%= t(".role") %></h2>
       <%= form_with model: @user, url: admin_user_path(@user), method: :patch do |form| %>
         <fieldset>
-          <legend>Change role</legend>
+          <legend><%= t(".change_role") %></legend>
           <%= form.label :role %>
-          <%= form.select :role, User::ROLES.map { |role| [ role.capitalize, role ] } %>
-          <%= form.submit "Change role" %>
+          <%= form.select :role, role_options(User::ROLES) %>
+          <%= form.submit t(".change_role") %>
         </fieldset>
       <% end %>
     </section>
@@ -33,25 +33,25 @@
 
   <% if (@user.privileged? || @user.auth_exception?) && @user != Current.user %>
     <section aria-labelledby="exception-heading">
-      <h2 id="exception-heading">Password sign-in exception</h2>
+      <h2 id="exception-heading"><%= t(".exception_heading") %></h2>
       <% if @user.auth_exception? %>
         <p>
-          <%= @user.display_name %> may sign in with a password and authenticator app instead of a passkey.
-          Granted by <%= @user.auth_exception_granted_by&.display_name || "unknown" %>.
-          Reason: <%= @user.auth_exception_reason %>
+          <%= t(".exception_granted", name: @user.display_name) %>
+          <%= t(".exception_granted_by", name: @user.auth_exception_granted_by&.display_name || t(".unknown")) %>
+          <%= t(".exception_reason", reason: @user.auth_exception_reason) %>
         </p>
-        <%= button_to "Revoke exception", admin_user_auth_exception_path(@user), method: :delete,
-              form: { data: { turbo_confirm: "Require #{@user.display_name} to use a passkey?" } } %>
+        <%= button_to t(".revoke_exception"), admin_user_auth_exception_path(@user), method: :delete,
+              form: { data: { turbo_confirm: t(".revoke_exception_confirm", name: @user.display_name) } } %>
       <% else %>
         <%= form_with model: @user, url: admin_user_auth_exception_path(@user), method: :post do |form| %>
           <fieldset>
-            <legend>Allow password + authenticator app instead of a passkey</legend>
-            <p>Administrators and guardians normally must use a passkey. Grant an exception only when they truly cannot.</p>
+            <legend><%= t(".grant_exception_legend") %></legend>
+            <p><%= t(".grant_exception_hint") %></p>
             <p>
-              <%= form.label :auth_exception_reason, "Reason (required, kept in the audit log)" %>
+              <%= form.label :auth_exception_reason, t(".reason_label") %>
               <%= form.text_area :auth_exception_reason, required: true, rows: 3 %>
             </p>
-            <%= form.submit "Grant exception" %>
+            <%= form.submit t(".grant_exception") %>
           </fieldset>
         <% end %>
       <% end %>
@@ -60,25 +60,25 @@
 
   <% unless @user == Current.user %>
     <section aria-labelledby="status-heading">
-      <h2 id="status-heading">Account status</h2>
+      <h2 id="status-heading"><%= t(".status_heading") %></h2>
       <% if @user.disabled? %>
-        <%= button_to "Enable account", admin_user_disablement_path(@user), method: :delete %>
+        <%= button_to t(".enable"), admin_user_disablement_path(@user), method: :delete %>
       <% else %>
-        <%= button_to "Disable account", admin_user_disablement_path(@user), method: :post,
-              form: { data: { turbo_confirm: "Disable #{@user.display_name} and sign them out everywhere?" } } %>
+        <%= button_to t(".disable"), admin_user_disablement_path(@user), method: :post,
+              form: { data: { turbo_confirm: t(".disable_confirm", name: @user.display_name) } } %>
       <% end %>
     </section>
   <% end %>
 
   <section aria-labelledby="history-heading">
-    <h2 id="history-heading">Changes to this account</h2>
+    <h2 id="history-heading"><%= t(".history_heading") %></h2>
     <%= render "versions", versions: @history, actors: @actors %>
   </section>
 
   <section aria-labelledby="actions-heading">
-    <h2 id="actions-heading">Recent changes made by <%= @user.display_name %></h2>
+    <h2 id="actions-heading"><%= t(".actions_heading", name: @user.display_name) %></h2>
     <%= render "versions", versions: @actions, actors: @actors %>
   </section>
 
-  <p><%= link_to "All users", admin_users_path %></p>
+  <p><%= link_to t(".all_users"), admin_users_path %></p>
 </main>
