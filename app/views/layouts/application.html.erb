@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <title><%= [ content_for(:title), "Icon Tracker" ].compact_blank.join(" · ") %></title>
+    <title><%= [ content_for(:title), site_name ].compact_blank.join(" · ") %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="application-name" content="Icon Tracker">
+    <meta name="application-name" content="<%= site_name %>">
     <meta name="description" content="<%= content_for(:description).presence || "Schedules of visits of traveling wonderworking Orthodox icons." %>">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
@@ -28,7 +28,7 @@
             <circle cx="16" cy="16" r="14.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
             <path d="M16 6v20M9 12h14M11 20.5l10-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
           </svg>
-          <span>Icon Tracker</span>
+          <span><%= site_name %></span>
         </a>
 
         <nav class="site-nav" aria-label="Main">
@@ -64,7 +64,7 @@
     <footer class="site-footer">
       <div class="site-footer__inner">
         <p>
-          Icon Tracker is free software under the GNU AGPL, version 3 or later.
+          <%= software_notice %>
           <% if ENV["SOURCE_CODE_URL"].present? %>
             <%= link_to "Source code", ENV["SOURCE_CODE_URL"] %>
           <% end %>

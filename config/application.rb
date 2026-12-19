@@ -36,6 +36,11 @@ module IconTracker
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
 
+    # The name this site shows to people (page titles, header, emails, the
+    # passkey and authenticator app labels). The software is still Icon
+    # Tracker; the footer says so when the two differ.
+    config.x.site_name = ENV["SITE_NAME"].to_s.strip.presence || "Icon Tracker"
+
     # Active Record Encryption (used for TOTP secrets). Production reads the
     # keys from the environment (Kamal secrets); development and test use
     # fixed, non-secret keys so contributors need no credentials.

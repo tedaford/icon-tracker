@@ -12,7 +12,7 @@ WebAuthn.configure do |config|
     config.rp_id = "localhost"
   end
 
-  config.rp_name = "Icon Tracker"
+  config.rp_name = Rails.configuration.x.site_name
   config.encoding = :base64url
   config.credential_options_timeout = 120_000
 end
