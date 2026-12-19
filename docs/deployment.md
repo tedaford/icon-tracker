@@ -155,7 +155,7 @@ The script is safe to re-run. It creates or updates two rulesets on
 | Ruleset       | Rules | Bypass |
 |---------------|-------|--------|
 | `main`        | Changes only through PRs; 1 approving review; code owner review (`.github/CODEOWNERS`); stale approvals dismissed on push; all conversations resolved; squash merge only | Repository admin role, **in pull request mode only** |
-| `main-checks` | Required status checks `scan_ruby`, `scan_js`, `lint`, `test` from GitHub Actions, strict (branch must be up to date); linear history; no force push; no deletion | **None** |
+| `main-checks` | Required status checks `scan_ruby`, `scan_js`, `lint`, `test`, `system_test`, `docker_build` from GitHub Actions, strict (branch must be up to date); linear history; no force push; no deletion | **None** |
 
 Why the bypass exists, and why it is split this way: GitHub does not let you
 approve your own PR, so the owner could never merge their own changes if the
@@ -169,11 +169,10 @@ The script also sets: squash merge only, delete branches after merge, the
 "update branch" button, Dependabot vulnerability alerts and security updates,
 secret scanning with push protection, and private vulnerability reporting.
 
-CI also has a `docker_build` job that builds the production image and boots
-it with throwaway settings, checking `/up` and the home page. It is not a
-required check yet. Once it has been green for a while, add it to
-`REQUIRED_CHECKS` in `script/github/protect-main.sh` and run the script
-again. If you rename a CI job, update `REQUIRED_CHECKS` the same way.
+The `docker_build` job builds the production image and boots it with
+throwaway settings, checking `/up` and the home page, so a broken image can't
+be merged. If you rename a CI job, update `REQUIRED_CHECKS` in
+`script/github/protect-main.sh` and run the script again.
 
 In **Settings > Actions > General**, allow GitHub Actions to run. Workflow
 permissions can stay read-only; each workflow sets its own. The repository

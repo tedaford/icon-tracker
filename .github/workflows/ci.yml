@@ -4,9 +4,10 @@ name: CI
 # which calls this workflow and only publishes the image if every job passes,
 # so main is not tested twice.
 #
-# The job names (scan_ruby, scan_js, lint, test) are required status checks in
-# the main branch ruleset (script/github/protect-main.sh). Renaming a job means
-# updating that script and re-running it. docker_build is not required (yet).
+# The job names (scan_ruby, scan_js, lint, test, system_test, docker_build)
+# are required status checks in the main branch ruleset
+# (script/github/protect-main.sh). Renaming a job means updating that script
+# and re-running it.
 
 on:
   pull_request:

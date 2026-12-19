@@ -59,13 +59,12 @@ env RAILS_ENV=test bin/rails db:seed:replant
 bin/rails test:system   # headless Chrome; downloads it on first run if missing
 ```
 
-GitHub CI (`.github/workflows/ci.yml`) runs the same checks as four jobs,
-all required on `main`: `scan_ruby` (Brakeman, bundler-audit), `scan_js`
-(importmap audit), `lint` (RuboCop) and `test` (`bin/rails db:test:prepare
-test`, then the seed check). `system_test` runs the browser tests in
-headless Chrome (`bin/rails test:system`); it is not required yet. A sixth job,
-`docker_build`, builds and boots the production image; it is not required
-yet.
+GitHub CI (`.github/workflows/ci.yml`) runs six jobs, all required on
+`main`: `scan_ruby` (Brakeman, bundler-audit), `scan_js` (importmap audit),
+`lint` (RuboCop), `test` (`bin/rails db:test:prepare test`, then the seed
+check), `system_test` (the browser tests in headless Chrome,
+`bin/rails test:system`) and `docker_build` (builds and boots the production
+image).
 
 ## Codebase map
 
@@ -242,7 +241,8 @@ test/test_helpers/       session_test_helper.rb, env_test_helper.rb
 
 - Every change reaches `main` through a PR. The owner (code owner in
   `.github/CODEOWNERS`) must approve; PRs are squash-merged.
-- Ruleset `main-checks` requires `scan_ruby`, `scan_js`, `lint` and `test` to
+- Ruleset `main-checks` requires `scan_ruby`, `scan_js`, `lint`, `test`,
+  `system_test` and `docker_build` to
   pass on a branch that is up to date with `main`, with no bypass for anyone.
   Ruleset `main` requires the review; only a repository admin may bypass it,
   and only by merging a PR. Nobody can push to `main` directly.

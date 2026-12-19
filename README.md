@@ -146,7 +146,8 @@ bin/ci
 
 `bin/ci` runs, in order: setup, RuboCop, bundler-audit, the importmap audit,
 Brakeman, the test suite, and a seed check. GitHub CI runs the same checks as
-the required jobs `scan_ruby`, `scan_js`, `lint` and `test`. The individual
+the required jobs `scan_ruby`, `scan_js`, `lint` and `test`, plus the browser
+tests (`system_test`) and a production image build (`docker_build`). The individual
 commands are listed in [CONTRIBUTING.md](CONTRIBUTING.md#running-checks).
 
 ## Architecture in brief
