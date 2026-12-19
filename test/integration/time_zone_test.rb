@@ -76,6 +76,19 @@ class TimeZoneTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the form names the zone in Russian" do
+    sign_in_as users(:priest)
+
+    with_time_zone_env("America/New_York") do
+      get edit_manage_visit_path(visits(:upcoming), locale: "ru")
+      assert_select "#visit_details_public_at_hint", /Часовой пояс: восточное время \(США и Канада\)\./
+    end
+    with_time_zone_env("Moscow") do
+      get edit_manage_visit_path(visits(:upcoming), locale: "ru")
+      assert_select "#visit_details_public_at_hint", /Часовой пояс: московское время\./
+    end
+  end
+
   test "the UTC default is named plainly" do
     sign_in_as users(:priest)
     get edit_manage_visit_path(visits(:upcoming))
