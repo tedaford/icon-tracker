@@ -1,0 +1,98 @@
+<% content_for :title, "Privacy" %>
+
+<header class="page-header">
+  <div>
+    <h1>Privacy</h1>
+    <p class="muted">What this site knows about you, and what it does with it.</p>
+  </div>
+</header>
+
+<h2>General</h2>
+<p>
+  You can read everything on this site without an account. There is no
+  advertising, no analytics and no tracking. The site sets one cookie, a
+  session cookie, which is needed for signing in and for the testimony
+  form's protection against forged submissions.
+</p>
+<p>
+  Like any web server, the server's logs record requests including IP
+  addresses; logs are rotated and not used for tracking.
+</p>
+
+<h2>Visit schedules</h2>
+<p>
+  Before a visit's "publish details" time, only its dates, status and
+  city/region/country are public. The parish's name, address, schedule and
+  notes are published after that time.
+</p>
+<p>
+  The site never records where an icon or anyone traveling with it is in
+  real time.
+</p>
+
+<h2>Accounts</h2>
+<p>
+  Accounts are invite-only, for parish clergy, guardians and
+  administrators. For each account the site stores:
+</p>
+<ul>
+  <li>your name, title, email address and role;</li>
+  <li>the parishes or icons you look after;</li>
+  <li>
+    sign-in data: passkeys (the site stores only a public key; the private
+    key stays on your device), or for some accounts a password (stored only
+    as a salted hash) and an encrypted authenticator secret.
+  </li>
+</ul>
+<p>
+  For each signed-in session the site stores the IP address and browser user
+  agent, to let you see and end your sessions. Sessions are deleted when you
+  sign out.
+</p>
+<p>
+  Changes to icons, parishes, visits and accounts are recorded in an audit
+  trail: what changed, when, and by which account. The trail is kept so
+  mistakes can be traced and undone.
+</p>
+
+<h2>Testimonies</h2>
+<p>
+  A visitor may submit a testimony with an optional display name and
+  optional contact details. A testimony is published only after a guardian
+  or administrator approves it, and only if the visitor consented to
+  publication. Contact details are never published; only guardians and
+  administrators can see them, to follow up.
+</p>
+<% if TurnstileVerification.enabled? %>
+  <p>
+    To block spam, the testimony form loads Cloudflare Turnstile from
+    Cloudflare.
+  </p>
+<% end %>
+
+<h2>Maps</h2>
+<p>
+  Map pages and the map in the embed load map images from OpenFreeMap
+  (tiles.openfreemap.org), so your browser contacts that service and it sees
+  your IP address. Map data &copy; OpenStreetMap contributors. Pages without
+  a map make no such requests.
+</p>
+<p>
+  Parish addresses are looked up on OpenStreetMap's Nominatim service (and,
+  for US addresses, the US Census Bureau geocoder) by the server, to place
+  them on the map. These are church addresses, not personal ones. Your
+  browser is not involved.
+</p>
+
+<h2>Corrections and questions</h2>
+<p>
+  To ask a question, or to request that information about you be corrected
+  or removed, contact the site's administrator, or the parish or icon
+  guardian who invited you.
+</p>
+
+<h2>Open source</h2>
+<p>
+  The software is open source (AGPL). Anyone can read exactly what it
+  stores.
+</p>
