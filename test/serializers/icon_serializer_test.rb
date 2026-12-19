@@ -3,16 +3,17 @@
 require "test_helper"
 
 class IconSerializerTest < ActiveSupport::TestCase
-  setup do
-    @original_host = Rails.application.routes.default_url_options[:host]
-    Rails.application.routes.default_url_options[:host] = "example.org"
+  # URL helpers with their own host, so the app-wide default_url_options
+  # (shared by every later test on this worker) are never touched. Setting
+  # [:host] back to nil afterwards left a nil host that broke *_url helpers
+  # in other tests.
+  class Urls
+    include Rails.application.routes.url_helpers
+
+    def default_url_options = { host: "example.org" }
   end
 
-  teardown do
-    Rails.application.routes.default_url_options[:host] = @original_host
-  end
-
-  def serializer(icon) = IconSerializer.new(icon, urls: Rails.application.routes.url_helpers)
+  def serializer(icon) = IconSerializer.new(icon, urls: Urls.new)
 
   def new_icon(slug) = Icon.create!(name: "#{slug.humanize} icon", slug:)
 
