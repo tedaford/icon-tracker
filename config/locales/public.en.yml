@@ -100,6 +100,8 @@ en:
       - November
       - December
   activerecord:
+    models:
+      testimony: "Testimony"
     attributes:
       testimony:
         body: "Testimony"

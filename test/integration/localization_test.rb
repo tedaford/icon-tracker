@@ -92,4 +92,13 @@ class LocalizationTest < ActionDispatch::IntegrationTest
   ensure
     Rails.configuration.x.site_name_ru = previous
   end
+
+  test "a language named on a page that needs signing in is kept through the sign-in redirect" do
+    get manage_root_path(locale: "ru"), headers: { "Accept-Language" => "en" }
+
+    assert_redirected_to new_session_path
+    assert_equal "ru", cookies["locale"]
+    follow_redirect!(headers: { "Accept-Language" => "en" })
+    assert_equal "ru", html_lang
+  end
 end

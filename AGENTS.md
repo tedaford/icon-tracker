@@ -142,7 +142,7 @@ test/test_helpers/       session_test_helper.rb, env_test_helper.rb
    (`User#passkey_required?`) unless an admin grants an auth exception with a
    reason at `/admin/users`. The password + TOTP fallback is for priests and
    excepted users only. A password alone never signs anyone in. Keep failure
-   messages generic (`Authentication::GENERIC_FAILURE`) and keep rate limits
+   messages generic (`Authentication.generic_failure`, one message per language) and keep rate limits
    on every credential endpoint.
 7. **PaperTrail on every domain model.** New models get `has_paper_trail`,
    skipping secret columns (see `User`, `Invitation`). `Session` is the

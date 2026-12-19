@@ -94,6 +94,8 @@ ru:
       - ноябрь
       - декабрь
   activerecord:
+    models:
+      testimony: "Свидетельство"
     attributes:
       testimony:
         body: "Текст свидетельства"

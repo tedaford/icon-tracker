@@ -285,6 +285,12 @@ ru:
         notice: "Посещение удалено."
 
   activerecord:
+    models:
+      icon: "Икона"
+      parish: "Приход"
+      visit: "Посещение"
+      icon_stewardship: "Попечение об иконе"
+      parish_membership: "Служение в приходе"
     attributes:
       icon:
         name: "Название"

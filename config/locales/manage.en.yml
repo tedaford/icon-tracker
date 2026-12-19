@@ -280,6 +280,12 @@ en:
         notice: "Visit deleted."
 
   activerecord:
+    models:
+      icon: "Icon"
+      parish: "Parish"
+      visit: "Visit"
+      icon_stewardship: "Icon guardianship"
+      parish_membership: "Parish membership"
     attributes:
       icon:
         name: "Name"
