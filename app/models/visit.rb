@@ -1,4 +1,9 @@
 class Visit < ApplicationRecord
+  # "Publish the details now" on the visit form: stamps details_public_at
+  # with the current time instead of making editors type it.
+  attribute :publish_details_now, :boolean, default: false
+  before_validation { self.details_public_at = Time.current if publish_details_now && !details_public? }
+
   STATUSES = %w[tentative confirmed cancelled].freeze
 
   belongs_to :icon
@@ -28,23 +33,23 @@ class Visit < ApplicationRecord
   end
 
   # Before details_public_at the public only sees dates and city/region,
-  # never the parish address or service schedule.
+  # never the parish address or service schedule. A visit with no publish
+  # time keeps its details hidden: publishing is always a deliberate step.
   def details_public?(now = Time.current)
-    details_public_at.nil? || details_public_at <= now
+    details_public_at.present? && details_public_at <= now
   end
 
   def date_range_label
     return "" if starts_on.blank? || ends_on.blank?
+    return I18n.l(starts_on, format: :visit_day) if starts_on == ends_on
 
-    if starts_on == ends_on
-      starts_on.strftime("%B %-d, %Y")
-    elsif starts_on.year == ends_on.year && starts_on.month == ends_on.month
-      "#{starts_on.strftime("%B %-d")}–#{ends_on.strftime("%-d, %Y")}"
-    elsif starts_on.year == ends_on.year
-      "#{starts_on.strftime("%B %-d")} – #{ends_on.strftime("%B %-d, %Y")}"
-    else
-      "#{starts_on.strftime("%B %-d, %Y")} – #{ends_on.strftime("%B %-d, %Y")}"
+    shape = if starts_on.year != ends_on.year then :different_years
+    elsif starts_on.month != ends_on.month then :same_year
+    else :same_month
     end
+    I18n.t("date.visit_range.#{shape}",
+      start: I18n.l(starts_on, format: I18n.t("date.visit_range.#{shape}_start")),
+      end: I18n.l(ends_on, format: I18n.t("date.visit_range.#{shape}_end")))
   end
 
   # A label that is safe to show publicly whatever the privacy state:
@@ -55,6 +60,6 @@ class Visit < ApplicationRecord
 
   def ends_after_start
     return if starts_on.blank? || ends_on.blank?
-    errors.add(:ends_on, "must be on or after the start date") if ends_on < starts_on
+    errors.add(:ends_on, :before_start) if ends_on < starts_on
   end
 end

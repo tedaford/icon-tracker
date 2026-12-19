@@ -4,31 +4,33 @@
     <caption><%= caption %></caption>
     <thead>
       <tr>
-        <th scope="col">Dates</th>
-        <th scope="col">Icon</th>
-        <th scope="col">Parish</th>
-        <th scope="col">Status</th>
-        <th scope="col">Details public</th>
-        <th scope="col"><span class="visually-hidden">Actions</span></th>
+        <th scope="col"><%= t(".dates") %></th>
+        <th scope="col"><%= t(".icon") %></th>
+        <th scope="col"><%= t(".parish") %></th>
+        <th scope="col"><%= t(".status") %></th>
+        <th scope="col"><%= t(".details_public") %></th>
+        <th scope="col"><span class="visually-hidden"><%= t(".actions") %></span></th>
       </tr>
     </thead>
     <tbody>
       <% visits.each do |visit| %>
         <tr>
           <td><%= visit.date_range_label %></td>
-          <td><%= visit.icon.name %></td>
+          <td><%= visit.icon.translated(:name) %></td>
           <td><%= visit.parish.name %><br><span class="muted"><%= visit.parish.location_label %></span></td>
           <td><%= status_badge(visit.status) %></td>
           <td>
             <% if visit.details_public? %>
-              Yes
+              <%= t(".public") %>
+            <% elsif visit.details_public_at %>
+              <%= t(".public_from_html", time: time_tag(visit.details_public_at, l(visit.details_public_at, format: :manage))) %>
             <% else %>
-              From <%= time_tag visit.details_public_at, visit.details_public_at.strftime("%Y-%m-%d %H:%M %Z") %>
+              <%= t(".hidden") %> <span class="muted"><%= t(".no_publish_time") %></span>
             <% end %>
           </td>
           <td class="actions">
-            <%= link_to "Edit", edit_manage_visit_path(visit), class: "button button--secondary button--small",
-                  aria: { label: "Edit visit #{visit.date_range_label} at #{visit.parish.name}" } %>
+            <%= link_to t(".edit"), edit_manage_visit_path(visit), class: "button button--secondary button--small",
+                  aria: { label: t(".edit_label", dates: visit.date_range_label, parish: visit.parish.name) } %>
           </td>
         </tr>
       <% end %>

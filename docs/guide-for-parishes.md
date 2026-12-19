@@ -108,9 +108,10 @@ To **add a visit**:
    Plain text is fine.
 7. Type any **notes**. These are shown publicly together with the schedule
    once the details are public. Plain text is fine.
-8. Set the **"Publish details at"** date and time, or leave it blank.
+8. Set the **"Publish details at"** date and time, or tick **Publish the
+   details now**.
    - Until that time, the public sees only the dates and the city/region.
-   - If you leave it blank, the details are published immediately.
+   - If you leave it blank, the details stay hidden until you set a time.
    - Times are in the site's time zone, which is named under the box.
 9. Save.
 
@@ -122,7 +123,7 @@ parish; ask them if you need that.
 A good habit: when a visit is first arranged, set the status to **tentative**
 and set the **"Publish details at"** time for when you are ready to announce
 the parish and schedule. When plans are firm, set the status to **confirmed**
-and let the publish time pass (or set it to now).
+and let the publish time pass (or tick **Publish the details now**).
 
 ## When do visit details become public?
 
@@ -144,8 +145,9 @@ the public website shows only:
 
 So you decide, per visit, when the world learns where the icon will be. A
 parish that is not yet ready to be named can still appear as a date and a
-city. If you leave the publish time blank, the details are published
-immediately — so set a time if you want to keep them hidden first.
+city. If you leave the publish time blank, the details stay hidden: nothing
+about the parish is published until someone sets a time or ticks **Publish
+the details now**.
 
 **A worked example.** Suppose the icon visits a parish from **10 to 12 May**,
 and you set **"Publish details at"** to **1 May, 09:00**.
@@ -232,7 +234,7 @@ its visitors informed.
 The simplest way is to paste a short piece of code into your website:
 
 ```html
-<iframe src="https://levkas.org/embed/icons/pokrov"
+<iframe src="https://icons.example.org/embed/icons/pokrov"
   title="Upcoming visits: Pokrov Icon of the Theotokos"
   width="100%" height="480" loading="lazy"
   style="border:0;max-width:100%"
@@ -246,12 +248,29 @@ The simplest way is to paste a short piece of code into your website:
   privacy rule: visits whose details are not public yet show only their
   dates, status and city. Cancelled visits are never listed.
 - To add a small map above the list, put `?map=1` at the end of the address
-  (`https://levkas.org/embed/icons/pokrov?map=1`) and give the window about
+  (`https://icons.example.org/embed/icons/pokrov?map=1`) and give the window about
   320 pixels more height.
+
+**Language.** The window can show the schedule in English or in Russian. It
+cannot tell by itself which language your website is in, so you choose it in
+the code:
+
+- If your website is in **Russian**, add `?locale=ru` to the end of the
+  address in the code (`…/embed/icons/pokrov?locale=ru`). Everyone then sees
+  the schedule in Russian.
+- For **English** only, use `?locale=en`.
+- Without either, each visitor sees it in the language their browser is set
+  to: Russian for Russian browsers, English for everyone else.
+- With the map as well, join the two with `&`
+  (`…/embed/icons/pokrov?locale=ru&map=1`).
+
+Visitors can also switch between English and Russian with the small
+"English · Русский" links at the bottom of the window.
 
 You can also get this code, already filled in with the right icon and name,
 from the **"Embed this"** section at the bottom of every published icon's
-page.
+page. Choose "English", "Русский" or "Each visitor's browser language" there
+and the code below changes to match.
 
 If your site builder does not allow pasted HTML, ask your web person to add
 it for you — the snippet above is all they need.

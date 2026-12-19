@@ -1,9 +1,9 @@
-<% content_for :title, "Share a testimony · #{@icon.name}" %>
+<% content_for :title, t(".title", icon: @icon.translated(:name)) %>
 
 <header class="page-header">
   <div>
-    <p class="eyebrow"><%= link_to @icon.name, icon_path(@icon) %></p>
-    <h1>Share a testimony</h1>
+    <p class="eyebrow"><%= link_to @icon.translated(:name), icon_path(@icon), lang: icon_text_lang(@icon, :name) %></p>
+    <h1><%= t(".heading") %></h1>
   </div>
 </header>
 

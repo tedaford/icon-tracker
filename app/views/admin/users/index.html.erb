@@ -1,18 +1,18 @@
-<% content_for :title, "Users" %>
+<% content_for :title, t(".title") %>
 
 <main>
-  <h1>Users</h1>
+  <h1><%= t(".title") %></h1>
 
-  <p><%= link_to "Invite someone", new_invitation_path %> · <%= link_to "Pending invitations", invitations_path %> · <%= link_to "Settings", admin_settings_path %></p>
+  <p><%= link_to t(".invite"), new_invitation_path %> · <%= link_to t(".pending_invitations"), invitations_path %> · <%= link_to t(".settings"), admin_settings_path %></p>
 
   <table>
     <thead>
       <tr>
-        <th scope="col">Name</th>
-        <th scope="col">Email</th>
-        <th scope="col">Role</th>
-        <th scope="col">Sign-in</th>
-        <th scope="col">Status</th>
+        <th scope="col"><%= t(".name") %></th>
+        <th scope="col"><%= t(".email") %></th>
+        <th scope="col"><%= t(".role") %></th>
+        <th scope="col"><%= t(".sign_in") %></th>
+        <th scope="col"><%= t(".status") %></th>
       </tr>
     </thead>
     <tbody>
@@ -20,14 +20,14 @@
         <tr id="<%= dom_id(user) %>">
           <td><%= link_to user.display_name, admin_user_path(user) %></td>
           <td><%= user.email_address %></td>
-          <td><%= user.role %></td>
+          <td><%= role_name(user.role) %></td>
           <td>
-            <%= pluralize(user.passkey_credentials.size, "passkey") %><% if user.otp_enabled? %>, password + TOTP<% end %>
+            <%= t(".passkeys", count: user.passkey_credentials.size) %><% if user.otp_enabled? %>, <%= t(".password_and_totp") %><% end %>
             <% if user.auth_exception? %>
-              <br><strong>Exception:</strong> <%= user.auth_exception_reason %>
+              <br><strong><%= t(".exception") %></strong> <%= user.auth_exception_reason %>
             <% end %>
           </td>
-          <td><%= user.disabled? ? "Disabled" : "Active" %></td>
+          <td><%= user.disabled? ? t(".disabled") : t(".active") %></td>
         </tr>
       <% end %>
     </tbody>

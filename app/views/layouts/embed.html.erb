@@ -1,11 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= I18n.locale %>">
   <head>
     <meta charset="utf-8">
     <title><%= [ content_for(:title), site_name ].compact_blank.join(" · ") %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="robots" content="noindex">
     <meta name="referrer" content="strict-origin-when-cross-origin">
+    <%# For the embed opened on its own ("Preview the embed"); without these
+        the browser asks for /favicon.ico, which does not exist. %>
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <%= stylesheet_link_tag "embed" %>
     <%# Only an embed with a map loads any module script: the "embed" entry
         point (Stimulus and the map controller), never Turbo. %>
@@ -23,14 +27,22 @@
       (function () {
         if (window.parent === window) return;
         var last = 0;
-        function post() {
+        function post(force) {
           var height = Math.ceil(document.documentElement.getBoundingClientRect().height);
-          if (height === last) return;
+          if (height === last && force !== true) return;
           last = height;
           window.parent.postMessage({ type: "icon-tracker:height", height: height }, "*");
         }
         if ("ResizeObserver" in window) new ResizeObserver(post).observe(document.body);
-        window.addEventListener("load", post);
+        window.addEventListener("load", function () {
+          post();
+          // The host's helper (v1.js) may only start listening after this
+          // frame has loaded (a deferred, cached or late-injected script),
+          // so say the height again a few times.
+          [ 500, 1500, 4000 ].forEach(function (delay) {
+            setTimeout(function () { post(true); }, delay);
+          });
+        });
         post();
       })();
     <% end %>

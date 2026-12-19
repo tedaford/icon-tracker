@@ -259,7 +259,7 @@ Limits to be aware of:
   `public/embed`) and the Actions workflows, on every PR, on pushes to `main`
   and weekly. It is not a required status check.
 - **Review**: every change to `main` goes through a PR, needs green CI
-  (`scan_ruby`, `scan_js`, `lint`, `test`) with no bypass, and needs the code
+  (`scan_ruby`, `scan_js`, `lint`, `test`, `system_test`, `docker_build`) with no bypass, and needs the code
   owner's approval (only the owner may bypass that review, and only through a
   PR).
 - Workflows run with `contents: read` by default; only the image publish

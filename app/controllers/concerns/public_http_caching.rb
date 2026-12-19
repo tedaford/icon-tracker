@@ -20,8 +20,11 @@ module PublicHttpCaching
   # store it briefly. Only for URLs ending in .json, though: /icons/:id also
   # answers JSON to an Accept header, and a shared cache that ignored Vary
   # could then hand that JSON to someone opening the HTML page.
-  def render_public_json(data)
-    json = data.to_json
+  #
+  # The block builds the data. It runs in the default locale, so the JSON is
+  # the same whatever language the reader's browser prefers.
+  def render_public_json(&build)
+    json = locale_independent { build.call.to_json }
     shareable = request.path.end_with?(".json")
     expires_in PUBLIC_JSON_MAX_AGE, public: shareable
     render json: json if stale?(etag: json, public: shareable)

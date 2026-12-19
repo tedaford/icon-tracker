@@ -1,4 +1,7 @@
 class ApplicationController < ActionController::Base
+  # Localization first, so its language also applies to Authentication's
+  # redirects and messages (and a ?locale= on a sign-in redirect is kept).
+  include Localization
   include Authentication
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern

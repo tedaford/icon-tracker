@@ -11,7 +11,7 @@
   <div class="field">
     <%= form.label :slug %>
     <%= form.text_field :slug, required: true, pattern: "[a-z0-9]+(-[a-z0-9]+)*", aria: { describedby: "icon_slug_hint" } %>
-    <span class="hint" id="icon_slug_hint">Used in web addresses, e.g. <code>pokrov</code>. Lowercase letters, digits and hyphens.</span>
+    <span class="hint" id="icon_slug_hint"><%= t(".slug_hint_html") %></span>
   </div>
 
   <div class="field">
@@ -25,20 +25,45 @@
   </div>
 
   <div class="field">
-    <%= form.label :feast_days, "Feast days" %>
+    <%= form.label :feast_days %>
     <%= form.text_field :feast_days %>
   </div>
 
+  <fieldset id="icon_russian" aria-describedby="icon_russian_hint">
+    <legend><%= t(".russian") %></legend>
+    <p class="hint" id="icon_russian_hint"><%= t(".russian_hint") %></p>
+
+    <div class="field">
+      <%= form.label :name_ru %>
+      <%= form.text_field :name_ru, lang: "ru" %>
+    </div>
+
+    <div class="field">
+      <%= form.label :summary_ru %>
+      <%= form.text_area :summary_ru, rows: 3, lang: "ru" %>
+    </div>
+
+    <div class="field">
+      <%= form.label :history_ru %>
+      <%= form.text_area :history_ru, rows: 10, lang: "ru" %>
+    </div>
+
+    <div class="field">
+      <%= form.label :feast_days_ru %>
+      <%= form.text_field :feast_days_ru, lang: "ru" %>
+    </div>
+  </fieldset>
+
   <div class="field">
-    <%= form.label :public_contact, "Public contact" %>
+    <%= form.label :public_contact %>
     <%= form.text_field :public_contact, aria: { describedby: "icon_public_contact_hint" } %>
-    <span class="hint" id="icon_public_contact_hint">Shown on the public icon page.</span>
+    <span class="hint" id="icon_public_contact_hint"><%= t(".public_contact_hint") %></span>
   </div>
 
   <div class="field">
     <%= form.label :published do %>
       <%= form.check_box :published %>
-      Published (visible to the public)
+      <%= t(".published") %>
     <% end %>
   </div>
 
@@ -47,23 +72,23 @@
   <div class="field">
     <%= form.label :image %>
     <% if stored_image %>
-      <%= image_tag icon.image, alt: "Current image of #{icon.name_in_database}", class: "manage-thumb" %>
+      <%= image_tag icon.image, alt: t(".current_image", name: icon.name_in_database), class: "manage-thumb" %>
     <% end %>
     <%= form.file_field :image, accept: Icon::IMAGE_CONTENT_TYPES.join(","), aria: { describedby: "icon_image_hint" } %>
-    <span class="hint" id="icon_image_hint">JPEG, PNG or WebP, smaller than 5 MB.</span>
+    <span class="hint" id="icon_image_hint"><%= t(".image_hint") %></span>
   </div>
 
   <% if stored_image %>
     <div class="field">
       <%= label_tag "remove_image" do %>
         <%= check_box_tag "remove_image", "1", false %>
-        Remove the current image
+        <%= t(".remove_image") %>
       <% end %>
     </div>
   <% end %>
 
   <div class="actions">
-    <%= form.submit %>
-    <%= link_to "Cancel", manage_icons_path, class: "button button--secondary" %>
+    <%= form.submit icon.persisted? ? t(".update") : t(".create") %>
+    <%= link_to t(".cancel"), manage_icons_path, class: "button button--secondary" %>
   </div>
 <% end %>

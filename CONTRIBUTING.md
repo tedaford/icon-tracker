@@ -48,7 +48,7 @@ bin/importmap audit
 bin/rails test
 ```
 
-GitHub CI runs the same checks as the jobs `scan_ruby`, `scan_js`, `lint`, and `test`. All four are required status checks.
+GitHub CI runs the same checks as the jobs `scan_ruby`, `scan_js`, `lint` and `test`, plus `system_test` (browser tests) and `docker_build` (the production image). All six are required status checks.
 
 ## Workflow
 

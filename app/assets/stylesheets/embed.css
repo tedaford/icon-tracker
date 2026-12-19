@@ -75,3 +75,6 @@ p { margin: 0 0 0.25rem; }
   border-top: 1px solid var(--rule);
   font-size: 0.93rem;
 }
+
+/* The language switch in the embed's footer */
+.embed-languages { margin-top: 0.25rem; font-size: 0.85rem; }

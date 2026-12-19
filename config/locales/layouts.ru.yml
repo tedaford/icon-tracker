@@ -1,0 +1,20 @@
+ru:
+  layouts:
+    application:
+      description: "Расписание посещений путешествующих чудотворных православных икон."
+      skip_to_content: "Перейти к содержанию"
+      main_navigation: "Основное меню"
+      icons: "Иконы"
+      manage: "Управление"
+      invitations: "Приглашения"
+      users: "Пользователи"
+      account_security: "Безопасность учётной записи"
+      sign_out: "Выйти"
+      sign_in: "Войти"
+      source_code: "Исходный код"
+      privacy: "Конфиденциальность"
+    language_switcher:
+      label: "Язык"
+    software_notice:
+      own: "%{software} — свободная программа под лицензией GNU AGPL версии 3 или более поздней."
+      named: "Сайт %{site} работает на %{software} — свободной программе под лицензией GNU AGPL версии 3 или более поздней."

@@ -1,20 +1,21 @@
-<% content_for :title, "Authenticator code" %>
+<% content_for :title, t(".title") %>
 
 <main>
-  <h1>Enter your authenticator code</h1>
+  <h1><%= t(".heading") %></h1>
 
   <%= form_with url: session_totp_path do |form| %>
     <fieldset>
-      <legend>Two-step verification</legend>
-      <p>Open your authenticator app and enter the 6-digit code for <%= site_name %>.</p>
+      <legend><%= t(".legend") %></legend>
+      <%# The authenticator app shows the issuer it was given, SITE_NAME, in every language. %>
+      <p><%= t(".hint", site: User.otp_issuer) %></p>
       <p>
-        <%= form.label :code, "Code" %>
+        <%= form.label :code, t(".code_label") %>
         <%= form.text_field :code, required: true, autofocus: true, autocomplete: "one-time-code",
               inputmode: "numeric", pattern: "[0-9 ]{6,7}", maxlength: 7 %>
       </p>
-      <p><%= form.submit "Sign in" %></p>
+      <p><%= form.submit t(".submit") %></p>
     </fieldset>
   <% end %>
 
-  <p><%= link_to "Start over", new_session_path %></p>
+  <p><%= link_to t(".start_over"), new_session_path %></p>
 </main>

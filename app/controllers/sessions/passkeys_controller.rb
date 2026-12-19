@@ -57,6 +57,6 @@ class Sessions::PasskeysController < ApplicationController
     end
 
     def render_failure
-      render json: { error: Authentication::GENERIC_FAILURE }, status: :unprocessable_content
+      render json: { error: Authentication.generic_failure }, status: :unprocessable_content
     end
 end

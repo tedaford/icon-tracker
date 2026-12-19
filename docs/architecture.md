@@ -313,9 +313,11 @@ only short-lived ceremony state.
 
 The rule: before a visit's `details_public_at`, the public, the embed and the
 JSON show only its dates, status and city/region/country. Cancelled visits are
-not shown publicly at all. A blank `details_public_at` means the details are
-public immediately. Times are stored and entered in UTC (`Time.zone`), which
-the visit form says next to the field.
+not shown publicly at all. A blank `details_public_at` means the details stay
+hidden: publishing is always deliberate, either by setting a time or with the
+form's "Publish the details now" box (`Visit#publish_details_now`, which stamps
+the current time). Times are entered in the site's zone (`TIME_ZONE`, default
+UTC), which the visit form names next to the field.
 
 Where it is implemented:
 

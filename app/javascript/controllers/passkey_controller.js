@@ -16,13 +16,27 @@ import { Controller } from "@hotwired/stimulus"
 //
 // The base64url conversion is done by hand so this works in browsers
 // without PublicKeyCredential.parseCreationOptionsFromJSON().
+//
+// Messages come in the page's language from
+// data-passkey-messages-value="<%= js_messages("passkey") %>" (js.passkey in
+// config/locales/auth.*.yml); the English below is only a fallback. Error
+// bodies from the server are already in the request's language.
+const FALLBACK_MESSAGES = {
+  unsupported: "This browser does not support passkeys.",
+  cancelled: "The passkey request was cancelled or timed out.",
+  already_registered: "This device already has a passkey for your account.",
+  failed: "Something went wrong. Please try again.",
+  too_many_attempts: "Too many attempts. Try again in a few minutes.",
+  generic: "That didn't work. Please try again.",
+}
+
 export default class extends Controller {
   static targets = ["email", "nickname", "error", "button"]
-  static values = { optionsUrl: String, callbackUrl: String }
+  static values = { optionsUrl: String, callbackUrl: String, messages: Object }
 
   connect() {
     if (!window.PublicKeyCredential) {
-      this.showError("This browser does not support passkeys.")
+      this.showError(this.message("unsupported"))
       this.buttonTargets.forEach((button) => (button.disabled = true))
     }
   }
@@ -70,11 +84,11 @@ export default class extends Controller {
       await ceremony()
     } catch (error) {
       if (error && error.name === "NotAllowedError") {
-        this.showError("The passkey request was cancelled or timed out.")
+        this.showError(this.message("cancelled"))
       } else if (error && error.name === "InvalidStateError") {
-        this.showError("This device already has a passkey for your account.")
+        this.showError(this.message("already_registered"))
       } else {
-        this.showError((error && error.message) || "Something went wrong. Please try again.")
+        this.showError((error && error.message) || this.message("failed"))
       }
     } finally {
       this.buttonTargets.forEach((button) => (button.disabled = false))
@@ -83,13 +97,13 @@ export default class extends Controller {
 
   async fetchOptions(body) {
     const response = await this.post(this.optionsUrlValue, body)
-    if (!response.ok) throw new Error(await errorMessage(response))
+    if (!response.ok) throw new Error(await this.errorMessage(response))
     return response.json()
   }
 
   async sendCredential(body) {
     const response = await this.post(this.callbackUrlValue, body)
-    if (!response.ok) throw new Error(await errorMessage(response))
+    if (!response.ok) throw new Error(await this.errorMessage(response))
     const { redirect_to: url } = await response.json()
     if (window.Turbo) {
       window.Turbo.visit(url)
@@ -111,23 +125,27 @@ export default class extends Controller {
     })
   }
 
+  async errorMessage(response) {
+    if (response.status === 429) return this.message("too_many_attempts")
+    try {
+      const body = await response.json()
+      if (body.error) return body.error
+    } catch {
+      // Not JSON; fall through to the generic message.
+    }
+    return this.message("generic")
+  }
+
+  message(key) {
+    return this.messagesValue[key] || FALLBACK_MESSAGES[key]
+  }
+
   showError(message) {
     if (this.hasErrorTarget) {
       this.errorTarget.textContent = message
       this.errorTarget.hidden = message === ""
     }
   }
-}
-
-async function errorMessage(response) {
-  if (response.status === 429) return "Too many attempts. Try again in a few minutes."
-  try {
-    const body = await response.json()
-    if (body.error) return body.error
-  } catch {
-    // Not JSON; fall through to the generic message.
-  }
-  return "That didn't work. Please try again."
 }
 
 function decodeDescriptor(descriptor) {

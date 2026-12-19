@@ -27,8 +27,8 @@ class Parish < ApplicationRecord
   def website_is_http_url
     return if website.blank?
     uri = URI.parse(website)
-    errors.add(:website, "must be an http(s) URL") unless uri.is_a?(URI::HTTP) && uri.host.present?
+    errors.add(:website, :not_http_url) unless uri.is_a?(URI::HTTP) && uri.host.present?
   rescue URI::InvalidURIError
-    errors.add(:website, "must be an http(s) URL")
+    errors.add(:website, :not_http_url)
   end
 end

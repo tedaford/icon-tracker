@@ -1,28 +1,43 @@
+<%# The embed codes for this icon. `embed_locale` (nil, :en or :ru) is the
+    language chosen for the embed (?embed_locale= on the icon page); nil
+    leaves it to each visitor's browser. Plain links, no script: choosing
+    reloads the page with the snippets for that language. %>
+<% embed_locale = local_assigns[:embed_locale] %>
 <p>
-  Parishes may show this icon's upcoming visits on their own website.
-  Copy this code into your page. It needs no script and updates itself.
-  <%= link_to "Preview the embed", embed_icon_path(icon) %>.
+  <%= t(".intro") %>
+  <%= link_to t(".preview"), embed_icon_path(icon, locale: embed_locale) %>.
 </p>
 
+<nav class="embed-language" aria-labelledby="embed-language-<%= icon.slug %>">
+  <p id="embed-language-<%= icon.slug %>"><strong><%= t(".language_label") %></strong></p>
+  <ul>
+    <% [ nil, *I18n.available_locales ].each do |choice| %>
+      <li>
+        <%= link_to (choice ? t("language_name", locale: choice) : t(".language_browser")),
+              icon_path(icon, embed_locale: choice, anchor: "embed-heading"),
+              lang: choice, hreflang: choice, rel: "nofollow",
+              aria: { current: (choice == embed_locale ? "page" : nil) } %>
+      </li>
+    <% end %>
+  </ul>
+  <p class="hint"><%= t(".language_hint") %></p>
+</nav>
+
 <div class="field">
-  <%= label_tag "embed-iframe-#{icon.slug}", "Embed code" %>
-  <%= text_area_tag "embed-iframe-#{icon.slug}", embed_iframe_snippet(icon), readonly: true, rows: 7, spellcheck: false %>
+  <%= label_tag "embed-iframe-#{icon.slug}", t(".code") %>
+  <%= text_area_tag "embed-iframe-#{icon.slug}", embed_iframe_snippet(icon, locale: embed_locale), readonly: true, rows: 7, spellcheck: false %>
 </div>
 
 <details>
-  <summary>Optional: let the frame grow to fit its content</summary>
-  <p>
-    Use this instead if you want the frame to adjust its height automatically.
-    The small helper script is versioned and never changes, so the
-    <code>integrity</code> hash pins it to the exact file.
-  </p>
+  <summary><%= t(".auto_summary") %></summary>
+  <p><%= t(".auto_text_html") %></p>
   <div class="field">
-    <%= label_tag "embed-auto-#{icon.slug}", "Embed code with auto-height" %>
-    <%= text_area_tag "embed-auto-#{icon.slug}", embed_auto_height_snippet(icon), readonly: true, rows: 10, spellcheck: false %>
+    <%= label_tag "embed-auto-#{icon.slug}", t(".auto_code") %>
+    <%= text_area_tag "embed-auto-#{icon.slug}", embed_auto_height_snippet(icon, locale: embed_locale), readonly: true, rows: 10, spellcheck: false %>
   </div>
 </details>
 
 <p class="muted">
-  Developers can also read the schedule as JSON:
-  <%= link_to icon_url(icon, format: :json), icon_path(icon, format: :json) %>.
+  <%= t(".json") %>
+  <%= link_to icon_url(icon, format: :json), icon_path(icon, format: :json) %>
 </p>
