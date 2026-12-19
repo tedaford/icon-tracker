@@ -37,4 +37,20 @@ class PrivacyPageTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select "footer a[href=?]", privacy_path, text: "Privacy"
   end
+
+  test "the privacy page in Russian mentions both cookies" do
+    get privacy_path(locale: "ru")
+    assert_response :success
+    assert_select "h1", "Конфиденциальность"
+    assert_match "cookie сеанса", response.body
+    assert_select "code", "locale"
+    assert_match "OpenFreeMap", response.body
+    assert_select "footer a[href=?]", privacy_path, text: "Конфиденциальность"
+  end
+
+  test "the English privacy page explains the language cookie" do
+    get privacy_path
+    assert_select "code", "locale"
+    assert_match "remembers for a year the language", response.body
+  end
 end
