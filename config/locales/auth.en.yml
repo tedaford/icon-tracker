@@ -221,6 +221,117 @@ en:
         If you were not expecting this invitation, you can ignore this email.
         Please do not forward it: the link signs in whoever opens it.
 
+  admin:
+    own_account: "Ask another administrator to change your own account."
+    users:
+      index:
+        title: "Users"
+        invite: "Invite someone"
+        pending_invitations: "Pending invitations"
+        settings: "Settings"
+        name: "Name"
+        email: "Email"
+        role: "Role"
+        sign_in: "Sign-in"
+        status: "Status"
+        passkeys:
+          one: "%{count} passkey"
+          other: "%{count} passkeys"
+        password_and_totp: "password + TOTP"
+        exception: "Exception:"
+        disabled: "Disabled"
+        active: "Active"
+      show:
+        title: "%{name} · Users"
+        email: "Email"
+        role: "Role"
+        status: "Status"
+        disabled_since: "Disabled since %{date}"
+        active: "Active"
+        passkeys: "Passkeys"
+        password_and_totp: "Password + TOTP"
+        enrolled: "Enrolled"
+        not_enrolled: "Not enrolled"
+        passkey_required: "Must use a passkey"
+        answer_yes: "Yes"
+        answer_no: "No"
+        icons: "Icons"
+        parishes: "Parishes"
+        invited_by: "Invited by"
+        none: "None"
+        own_account: "This is your own account. Another administrator must change its role or disable it."
+        change_role: "Change role"
+        exception_heading: "Password sign-in exception"
+        exception_granted: "%{name} may sign in with a password and authenticator app instead of a passkey."
+        exception_granted_by: "Granted by %{name}."
+        exception_reason: "Reason: %{reason}"
+        unknown: "unknown"
+        revoke_exception: "Revoke exception"
+        revoke_exception_confirm: "Require %{name} to use a passkey?"
+        grant_exception_legend: "Allow password + authenticator app instead of a passkey"
+        grant_exception_hint: "Administrators and guardians normally must use a passkey. Grant an exception only when they truly cannot."
+        reason_label: "Reason (required, kept in the audit log)"
+        grant_exception: "Grant exception"
+        status_heading: "Account status"
+        enable: "Enable account"
+        disable: "Disable account"
+        disable_confirm: "Disable %{name} and sign them out everywhere?"
+        history_heading: "Changes to this account"
+        actions_heading: "Recent changes made by %{name}"
+        all_users: "All users"
+      # The audit trail (PaperTrail versions) on a user's page.
+      versions:
+        when: "When"
+        what: "What"
+        by: "By"
+        changes: "Changes"
+        item: "%{event} %{model} #%{id}"
+        events:
+          create: "create"
+          update: "update"
+          destroy: "destroy"
+        user_id: "User #%{id}"
+        system: "System"
+        none: "No recorded changes."
+      update:
+        notice: "%{name}’s role is now %{role}."
+    auth_exceptions:
+      create:
+        notice: "Password + TOTP sign-in allowed for %{name}."
+        alert: "Give a reason for the exception."
+      destroy:
+        notice: "Exception revoked; %{name} must use a passkey."
+    disablements:
+      create:
+        notice: "%{name} is disabled and has been signed out everywhere."
+      destroy:
+        notice: "%{name} is enabled again."
+    settings:
+      show:
+        title: "Settings"
+        geocoding_heading: "Automatic location lookup"
+        geocoding_intro: >-
+          When a parish is created or its address changes, its map points are
+          looked up from OpenStreetMap Nominatim (and the US Census Bureau for US
+          addresses). Turn this off in an emergency, for example if a provider
+          asks us to stop or starts returning bad results. Editors can still type
+          coordinates by hand while it is off.
+        forced_off_html: >-
+          Forced off on the server (<code>GEOCODING_DISABLED</code> is set). This
+          switch has no effect until that is removed.
+        unconfigured_html: >-
+          Off on this server because neither <code>GEOCODER_USER_AGENT</code> nor
+          <code>APP_HOST</code> is set.
+        current_state: "Current state:"
+        "on": "On"
+        "off": "Off"
+        lookup_legend: "Lookup"
+        reason_label: "Reason (required when turning it off)"
+        save: "Save"
+      update:
+        turned_on: "Automatic location lookup is on."
+        turned_off: "Automatic location lookup is off."
+
   activerecord:
     models:
       user: "User"

@@ -1,33 +1,22 @@
-<% content_for :title, "Settings" %>
+<% content_for :title, t(".title") %>
 
 <main>
-  <h1>Settings</h1>
+  <h1><%= t(".title") %></h1>
 
   <section aria-labelledby="geocoding-heading">
-    <h2 id="geocoding-heading">Automatic location lookup</h2>
+    <h2 id="geocoding-heading"><%= t(".geocoding_heading") %></h2>
 
-    <p>
-      When a parish is created or its address changes, its map points are looked up from
-      OpenStreetMap Nominatim (and the US Census Bureau for US addresses). Turn this off in an
-      emergency, for example if a provider asks us to stop or starts returning bad results.
-      Editors can still type coordinates by hand while it is off.
-    </p>
+    <p><%= t(".geocoding_intro") %></p>
 
     <% if Geocoder.disabled_by_environment? %>
-      <p class="flash flash--alert" role="status">
-        Forced off on the server (<code>GEOCODING_DISABLED</code> is set). This switch has no effect
-        until that is removed.
-      </p>
+      <p class="flash flash--alert" role="status"><%= t(".forced_off_html") %></p>
     <% elsif Geocoder.user_agent.blank? %>
-      <p class="flash flash--alert" role="status">
-        Off on this server because neither <code>GEOCODER_USER_AGENT</code> nor
-        <code>APP_HOST</code> is set.
-      </p>
+      <p class="flash flash--alert" role="status"><%= t(".unconfigured_html") %></p>
     <% end %>
 
     <p>
-      Current state:
-      <strong id="geocoding_state"><%= Geocoder.enabled? ? "On" : "Off" %></strong>
+      <%= t(".current_state") %>
+      <strong id="geocoding_state"><%= Geocoder.enabled? ? t(".on") : t(".off") %></strong>
     </p>
 
     <%= form_with model: @setting, url: admin_settings_path, method: :patch do |form| %>
@@ -38,22 +27,22 @@
       <% end %>
 
       <fieldset>
-        <legend>Lookup</legend>
+        <legend><%= t(".lookup_legend") %></legend>
         <p>
           <%= form.radio_button :geocoding_enabled, true %>
-          <%= form.label :geocoding_enabled_true, "On" %>
+          <%= form.label :geocoding_enabled_true, t(".on") %>
         </p>
         <p>
           <%= form.radio_button :geocoding_enabled, false %>
-          <%= form.label :geocoding_enabled_false, "Off" %>
+          <%= form.label :geocoding_enabled_false, t(".off") %>
         </p>
         <p>
-          <%= form.label :geocoding_disabled_reason, "Reason (required when turning it off)" %>
+          <%= form.label :geocoding_disabled_reason, t(".reason_label") %>
           <%= form.text_area :geocoding_disabled_reason, rows: 2 %>
         </p>
       </fieldset>
 
-      <%= form.submit "Save" %>
+      <%= form.submit t(".save") %>
     <% end %>
   </section>
 </main>
