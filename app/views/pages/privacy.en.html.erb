@@ -1,3 +1,4 @@
+<%# The Russian version is privacy.ru.html.erb; keep the two in step. %>
 <% content_for :title, "Privacy" %>
 
 <header class="page-header">
@@ -10,10 +11,22 @@
 <h2>General</h2>
 <p>
   You can read everything on this site without an account. There is no
-  advertising, no analytics and no tracking. The site sets one cookie, a
-  session cookie, which is needed for signing in and for the testimony
-  form's protection against forged submissions.
+  advertising, no analytics and no tracking. The site sets at most two
+  cookies:
 </p>
+<ul>
+  <li>
+    a session cookie, which is needed for signing in and for the testimony
+    form's protection against forged submissions;
+  </li>
+  <li>
+    a <code>locale</code> cookie, which remembers for a year the language
+    you chose (English or Russian). It is set only when you pick a language,
+    with the switcher at the top of each page or through a link that names
+    one. Otherwise the site follows your browser's language. The schedule
+    embedded on parish websites never sets it.
+  </li>
+</ul>
 <p>
   Like any web server, the server's logs record requests including IP
   addresses; logs are rotated and not used for tracking.

@@ -10,14 +10,16 @@ There are three ways, from simplest to most flexible:
 
 The easiest way to get the code is the **Embed this** section at the bottom of
 every published icon's page (`/icons/<slug>`). It fills in the right URL, the
-icon's name and the current integrity hash. The snippets below show the same
-code with `ICON-TRACKER-HOST` and the Pokrov icon as placeholders.
+icon's name and the current integrity hash, and lets you choose the embed's
+language (see [Language](#language)). The snippets below show the same code
+with `ICON-TRACKER-HOST` and the Pokrov icon as placeholders.
 
 ## What the embed shows
 
 `/embed/icons/<slug>` is a small read-only page with its own minimal layout and
 stylesheet. It lists up to 12 upcoming visits of a published icon, soonest
-first, and links to the full icon page in a new tab.
+first, and links to the full icon page in a new tab, in the embed's
+language.
 
 It follows the same privacy rule as the rest of the public site:
 
@@ -34,6 +36,39 @@ Visitors' browsers keep a private copy of the embed and check it on every
 page view; when the schedule has not changed the server answers with a short
 "not modified" (304) instead of the whole page. There is nothing to set up
 on the host page for this.
+
+## Language
+
+The embed is in English or Russian. **It cannot see the language of the page
+it is embedded in**: the frame is a separate page, and browsers do not tell it
+anything about the host page. So the language is chosen in the snippet:
+
+| Embed URL                                  | Language |
+|--------------------------------------------|----------|
+| `/embed/icons/pokrov`                      | Each visitor's browser language (`Accept-Language`): Russian for browsers set to Russian, otherwise English |
+| `/embed/icons/pokrov?locale=en`            | Always English |
+| `/embed/icons/pokrov?locale=ru`            | Always Russian |
+
+- A parish whose site is in Russian should use `?locale=ru`, so that
+  visitors whose browsers are set to English still see the schedule in the
+  site's language. A bilingual site can use the plain URL, or a different
+  snippet on each language's pages.
+- The **Embed this** section offers the three choices ("Each visitor's
+  browser language", "English", "Русский") and fills in the snippets for the
+  one you pick. The iframe's `title` (read by screen readers on your page)
+  follows the same choice.
+- With the map, combine both parameters: `?locale=ru&map=1`.
+- Dates, statuses and headings follow the language. Parish names, addresses
+  and service schedules are shown as the parish wrote them. The icon's name
+  is shown in Russian if the guardian has written one, otherwise in English.
+- A small "English · Русский" switch at the bottom of the embed lets a
+  visitor change the language inside the frame (it keeps `?map=1`). The
+  choice lasts only while the frame is open: the embed sets no cookie and
+  remembers nothing.
+- The "full schedule" links carry the embed's language (`?locale=ru`), so
+  the visitor arrives at the icon page in the same language. Following such
+  a link sets the main site's own `locale` cookie, like choosing a language
+  there.
 
 ## 1. Plain iframe (recommended)
 
@@ -129,6 +164,9 @@ interactive map above the list, with a "Play journey" button:
 <iframe src="https://ICON-TRACKER-HOST/embed/icons/pokrov?map=1" ...></iframe>
 ```
 
+If the snippet already has a language, add the map with `&`:
+`/embed/icons/pokrov?locale=ru&map=1`.
+
 - It is opt-in because it is heavier: the map library is about 450 kB
   gzipped (cached after the first visit), plus map tiles. Give the frame
   about 320 px more height.
@@ -153,7 +191,10 @@ For sites that want to render the schedule themselves:
 | `/icons/<slug>.json`      | One published icon: the above plus history, public contact, up to 50 past visits, and approved testimonies |
 
 Both endpoints send `Access-Control-Allow-Origin: *` on GET, so any site can
-read them with `fetch()`. No credentials are involved. Unpublished icons
+read them with `fetch()`. The JSON is always in English, whatever `?locale=`
+or the browser asks for (dates are ISO 8601); an icon's name, summary,
+history and feast days in Russian, where the guardian wrote them, are in
+`translations.ru`. No credentials are involved. Unpublished icons
 return 404.
 
 Responses carry an `ETag` and `Cache-Control: max-age=60, public`: caches

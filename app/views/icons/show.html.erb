@@ -1,5 +1,7 @@
-<% content_for :title, @icon.name %>
-<% content_for :description, @icon.summary.to_s.truncate(200) if @icon.summary.present? %>
+<% name = @icon.translated(:name) %>
+<% summary = @icon.translated(:summary) %>
+<% content_for :title, name %>
+<% content_for :description, summary.to_s.truncate(200) if summary.present? %>
 <% content_for :head do %>
   <link rel="alternate" type="application/json" href="<%= icon_path(@icon, format: :json) %>">
   <% if @map_stops.any? %>
@@ -12,7 +14,7 @@
 
 <% unless @icon.published? %>
   <p class="callout" role="status">
-    <strong>Draft preview.</strong> This icon is not published; only its managers can see this page.
+    <strong><%= t(".draft_title") %></strong> <%= t(".draft_text") %>
   </p>
 <% end %>
 
@@ -20,29 +22,29 @@
   <div class="icon-hero">
     <% if @icon.image.attached? %>
       <figure class="icon-hero__figure">
-        <%= icon_image_tag(@icon, variant: :display, class: "icon-hero__image") %>
+        <%= icon_image_tag(@icon, variant: :display, class: "icon-hero__image", lang: icon_text_lang(@icon, :name)) %>
       </figure>
     <% end %>
 
     <div>
-      <p class="eyebrow">Traveling icon</p>
-      <h1><%= @icon.name %></h1>
+      <p class="eyebrow"><%= t(".eyebrow") %></p>
+      <%= tag.h1 name, lang: icon_text_lang(@icon, :name) %>
 
-      <% if @icon.summary.present? %>
-        <div class="icon-hero__summary"><%= plain_text(@icon.summary) %></div>
+      <% if summary.present? %>
+        <%= tag.div plain_text(summary), class: "icon-hero__summary", lang: icon_text_lang(@icon, :summary) %>
       <% end %>
 
       <dl>
-        <% if @icon.feast_days.present? %>
-          <dt>Feast days</dt>
-          <dd><%= @icon.feast_days %></dd>
+        <% if (feast_days = @icon.translated(:feast_days)).present? %>
+          <dt><%= t(".feast_days") %></dt>
+          <%= tag.dd feast_days, lang: icon_text_lang(@icon, :feast_days) %>
         <% end %>
         <% if @icon.public_contact.present? %>
-          <dt>Contact</dt>
+          <dt><%= t(".contact") %></dt>
           <dd><%= @icon.public_contact %></dd>
         <% end %>
         <% if (next_visit = @upcoming_visits.first) %>
-          <dt>Next visit</dt>
+          <dt><%= t(".next_visit") %></dt>
           <dd><%= next_visit.public_label %></dd>
         <% end %>
       </dl>
@@ -50,30 +52,30 @@
   </div>
 
   <% if @map_stops.any? %>
-    <%= render "icons/map", stops: @map_stops, title: "Journey map" %>
+    <%= render "icons/map", stops: @map_stops, title: t(".journey_map") %>
   <% end %>
 
   <section class="section" aria-labelledby="upcoming-heading">
-    <h2 id="upcoming-heading" class="section-title">Upcoming visits</h2>
+    <h2 id="upcoming-heading" class="section-title"><%= t(".upcoming_visits") %></h2>
     <% if @upcoming_visits.any? %>
       <ul class="visit-list">
         <%= render partial: "icons/visit", collection: @upcoming_visits, as: :visit %>
       </ul>
     <% else %>
-      <p class="muted">No upcoming visits have been announced yet.</p>
+      <p class="muted"><%= t(".no_upcoming") %></p>
     <% end %>
   </section>
 
-  <% if @icon.history.present? %>
+  <% if (history = @icon.translated(:history)).present? %>
     <section class="section" aria-labelledby="history-heading">
-      <h2 id="history-heading" class="section-title">History</h2>
-      <%= plain_text(@icon.history) %>
+      <h2 id="history-heading" class="section-title"><%= t(".history") %></h2>
+      <%= tag.div plain_text(history), lang: icon_text_lang(@icon, :history) %>
     </section>
   <% end %>
 
   <% if @past_visits.any? %>
     <section class="section" aria-labelledby="past-heading">
-      <h2 id="past-heading" class="section-title">Past visits</h2>
+      <h2 id="past-heading" class="section-title"><%= t(".past_visits") %></h2>
       <ul class="visit-list">
         <%= render partial: "icons/visit", collection: @past_visits, as: :visit %>
       </ul>
@@ -81,31 +83,31 @@
   <% end %>
 
   <section class="section" aria-labelledby="testimonies-heading">
-    <h2 id="testimonies-heading" class="section-title">Testimonies</h2>
+    <h2 id="testimonies-heading" class="section-title"><%= t(".testimonies") %></h2>
     <% if @testimonies.any? %>
       <% @testimonies.each do |testimony| %>
         <figure class="testimony">
           <blockquote><%= plain_text(testimony.body) %></blockquote>
           <figcaption>
             — <%= testimony.public_attribution %>,
-            <time datetime="<%= testimony.created_at.to_date.iso8601 %>"><%= testimony.created_at.strftime("%B %Y") %></time>
+            <time datetime="<%= testimony.created_at.to_date.iso8601 %>"><%= month_and_year(testimony.created_at.to_date) %></time>
           </figcaption>
         </figure>
       <% end %>
     <% else %>
-      <p class="muted">No testimonies have been published yet.</p>
+      <p class="muted"><%= t(".no_testimonies") %></p>
     <% end %>
   </section>
 
   <% if @icon.published? %>
     <section class="section" aria-labelledby="share-heading">
-      <h2 id="share-heading" class="section-title">Share a testimony</h2>
+      <h2 id="share-heading" class="section-title"><%= t(".share_testimony") %></h2>
       <%= render "testimonies/form", icon: @icon, testimony: @testimony %>
     </section>
 
     <section class="section embed-snippet" aria-labelledby="embed-heading">
-      <h2 id="embed-heading" class="section-title">Embed this</h2>
-      <%= render "icons/embed_snippets", icon: @icon %>
+      <h2 id="embed-heading" class="section-title"><%= t(".embed_this") %></h2>
+      <%= render "icons/embed_snippets", icon: @icon, embed_locale: @embed_locale %>
     </section>
   <% end %>
 </article>

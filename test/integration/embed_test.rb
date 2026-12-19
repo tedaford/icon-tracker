@@ -10,7 +10,8 @@ class EmbedTest < ActionDispatch::IntegrationTest
   test "shows upcoming visits with a link back to the full page" do
     get embed_icon_path(@icon)
     assert_response :success
-    assert_select "h1 a[href=?][target=_blank]", icon_url(@icon)
+    # The link carries the embed's language, so the visitor lands in it.
+    assert_select "h1 a[href=?][target=_blank]", icon_url(@icon, locale: "en")
     assert_match "St. Nicholas Orthodox Church", response.body
     assert_match "Riverton, NY, US", response.body
     assert_no_match "Placeholder summary", response.body

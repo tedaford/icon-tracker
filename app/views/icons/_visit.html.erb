@@ -21,7 +21,7 @@
     </p>
     <% if visit.schedule.present? %>
       <div class="visit__schedule">
-        <span class="visually-hidden">Schedule:</span>
+        <span class="visually-hidden"><%= t(".schedule") %></span>
         <%= plain_text(visit.schedule) %>
       </div>
     <% end %>
@@ -32,10 +32,9 @@
     <p class="visit__place"><%= visit.parish.location_label %></p>
     <p class="visit__meta">
       <% if visit.details_public_at %>
-        The host parish and schedule will be announced on
-        <%= visit.details_public_at.to_date.strftime("%B %-d, %Y") %>.
+        <%= t(".announced_on", date: l(visit.details_public_at.to_date, format: :visit_day)) %>
       <% else %>
-        The host parish and schedule will be announced later.
+        <%= t(".announced_later") %>
       <% end %>
     </p>
   <% end %>

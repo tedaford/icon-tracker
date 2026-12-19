@@ -17,6 +17,7 @@ class TestimoniesTest < PublicSystemTestCase
         input.value = "token-for-" + options.sitekey
         element.appendChild(input)
         element.dataset.rendered = "true"
+        element.dataset.language = options.language
         return "widget-1"
       },
       remove() {}
@@ -61,6 +62,37 @@ class TestimoniesTest < PublicSystemTestCase
     assert_clean_console
   ensure
     TurnstileVerification.verifier = verifier
+  end
+
+  test "in Russian the form, the Turnstile widget and the thanks are in Russian" do
+    @devtools.stub(TURNSTILE_SCRIPT_URL, body: FAKE_TURNSTILE, content_type: "text/javascript")
+    verifier = TurnstileVerification.verifier
+    TurnstileVerification.verifier = ->(token:, remote_ip:) { true }
+
+    with_env("TURNSTILE_SITE_KEY" => "test-site-key", "TURNSTILE_SECRET_KEY" => "test-secret") do
+      visit icon_path(@icon, locale: "ru")
+      assert_selector "[data-controller=turnstile][data-rendered=true][data-language=ru]", visible: :all
+
+      fill_in "Ваше свидетельство", with: "Мы молились перед иконой и получили утешение."
+      fill_in "Имя для публикации (необязательно)", with: "Мария"
+      check "Я даю согласие на публикацию этого свидетельства с указанным выше именем на этом сайте."
+      click_on "Отправить свидетельство"
+      assert_text "Спасибо! Ваше свидетельство получено и появится на сайте после проверки модератором."
+    end
+    assert_equal "Мария", Testimony.order(:id).last.display_name
+    assert_clean_console
+  ensure
+    TurnstileVerification.verifier = verifier
+  end
+
+  test "when Turnstile cannot load, the form says so in the reader's language" do
+    # A broken script that never defines window.turnstile.
+    @devtools.stub(TURNSTILE_SCRIPT_URL, body: "throw new Error('Turnstile is broken')", content_type: "text/javascript")
+    with_env("TURNSTILE_SITE_KEY" => "test-site-key", "TURNSTILE_SECRET_KEY" => "test-secret") do
+      visit icon_path(@icon, locale: "ru")
+      assert_selector "[data-controller=turnstile] [role=alert]",
+        text: "Не удалось загрузить защиту от спама. Обновите страницу и попробуйте ещё раз."
+    end
   end
 
   private

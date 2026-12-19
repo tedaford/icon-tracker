@@ -83,6 +83,27 @@ class MapTest < PublicSystemTestCase
     assert_clean_console
   end
 
+  test "the journey plays in Russian, with Russian dates and MapLibre's controls in Russian" do
+    emulate_reduced_motion do
+      visit icon_path(@icon, locale: "ru")
+      assert_selector "section[data-controller=map]:not([hidden]) canvas.maplibregl-canvas", wait: MAP_LOAD_TIMEOUT
+      assert_button "Показать путь", wait: MAP_LOAD_TIMEOUT
+
+      assert_selector ".maplibregl-ctrl-zoom-in[title='Приблизить']"
+      assert_selector ".maplibregl-ctrl-attrib", text: "© участники OpenStreetMap"
+
+      click_on "Показать путь"
+      assert_button "Остановить"
+      assert_selector ".visit-map__status", text: /\AОстановка 1 из 3: \d[^·]* [а-я]+ \d{4} · St\. Nicholas Orthodox Church, Springfield, FL, US\z/
+      assert_selector ".visit-map__status", text: /\AОстановка 3 из 3: .+ · Riverton, NY, US\z/, wait: 15
+      within(".maplibregl-popup") { assert_text "Принимающий приход и расписание будут объявлены" }
+      assert_selector ".visit-map__status", text: "Путь пройден до конца.", wait: 10
+      assert_button "Показать путь"
+    end
+    SECRETS.each { |secret| assert_not_includes page.html, secret }
+    assert_clean_console
+  end
+
   test "arriving from another page through Turbo still loads the map" do
     # The map needs the icon page's own CSP (connect-src for the basemap),
     # so the page asks Turbo for a full load.

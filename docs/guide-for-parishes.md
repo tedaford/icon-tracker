@@ -251,9 +251,26 @@ The simplest way is to paste a short piece of code into your website:
   (`https://levkas.org/embed/icons/pokrov?map=1`) and give the window about
   320 pixels more height.
 
+**Language.** The window can show the schedule in English or in Russian. It
+cannot tell by itself which language your website is in, so you choose it in
+the code:
+
+- If your website is in **Russian**, add `?locale=ru` to the end of the
+  address in the code (`…/embed/icons/pokrov?locale=ru`). Everyone then sees
+  the schedule in Russian.
+- For **English** only, use `?locale=en`.
+- Without either, each visitor sees it in the language their browser is set
+  to: Russian for Russian browsers, English for everyone else.
+- With the map as well, join the two with `&`
+  (`…/embed/icons/pokrov?locale=ru&map=1`).
+
+Visitors can also switch between English and Russian with the small
+"English · Русский" links at the bottom of the window.
+
 You can also get this code, already filled in with the right icon and name,
 from the **"Embed this"** section at the bottom of every published icon's
-page.
+page. Choose "English", "Русский" or "Each visitor's browser language" there
+and the code below changes to match.
 
 If your site builder does not allow pasted HTML, ask your web person to add
 it for you — the snippet above is all they need.

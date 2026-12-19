@@ -115,6 +115,18 @@ class EmbedTest < PublicSystemTestCase
     assert_clean_console
   end
 
+  test "a snippet with a chosen language shows the embed in it, whatever the visitor's browser" do
+    visit host_page(plain_snippet(locale: :ru))
+    frame = find("iframe[src$='/embed/icons/pokrov?locale=ru']")
+    assert_equal "Предстоящие посещения: Pokrov Icon of the Theotokos", frame[:title]
+    within_frame(frame) do
+      assert_text "St. Nicholas Orthodox Church"
+      assert_selector ".badge--confirmed", text: "Подтверждено"
+      assert_selector "a[target=_blank][href$='/icons/pokrov?locale=ru']", text: "Полное расписание, история и свидетельства"
+    end
+    assert_clean_console
+  end
+
   # Guards the other tests: chromedriver's log does not include
   # out-of-process iframes, so BrowserDevTools collects their console.
   test "console errors inside a cross-origin frame are seen" do
@@ -148,8 +160,8 @@ class EmbedTest < PublicSystemTestCase
     map ? with_map(html) : html
   end
 
-  def plain_snippet(map: false)
-    html = snippet_renderer.render(inline: "<%== embed_iframe_snippet(icon) %>", locals: { icon: @icon })
+  def plain_snippet(map: false, locale: nil)
+    html = snippet_renderer.render(inline: "<%== embed_iframe_snippet(icon, locale:) %>", locals: { icon: @icon, locale: })
     map ? with_map(html) : html
   end
 

@@ -30,12 +30,14 @@ class Testimony < ApplicationRecord
     update!(status:, reviewed_by: reviewer, reviewed_at: Time.current)
   end
 
-  def public_attribution = display_name.presence || "Anonymous"
+  # The name shown with the testimony ("Anonymous" in the public JSON, which
+  # is always in English).
+  def public_attribution = display_name.presence || I18n.t("testimonies.anonymous")
 
   private
 
   def visit_belongs_to_icon
     return if visit.nil? || icon_id.nil?
-    errors.add(:visit, "must be a visit of this icon") if visit.icon_id != icon_id
+    errors.add(:visit, :wrong_icon) if visit.icon_id != icon_id
   end
 end
