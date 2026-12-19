@@ -2,9 +2,10 @@
 #
 # Nothing deployment-specific (server IP, domain, email, account) is committed
 # here: this is an open-source app and every fork deploys its own copy. Values
-# come from the environment of whoever runs `bin/kamal`. The GitHub Actions
-# deploy workflow (.github/workflows/deploy.yml) sets them from repository
-# variables and secrets; script/github/setup-deploy-env.sh lists them all.
+# come from the environment of whoever runs `bin/kamal`. Deploys are run by
+# hand with `bin/deploy`, which loads them from a private file outside the
+# repository (config/deploy.env.example lists them all). GitHub only builds
+# and publishes the image; it has no access to the server.
 #
 # Required environment:
 #   DEPLOY_HOST              Server IP or hostname to SSH into.
@@ -13,6 +14,14 @@
 #   MAIL_FROM, SMTP_ADDRESS, SMTP_PORT
 # Optional environment:
 #   DEPLOY_SSH_USER          SSH user on the server (default: root).
+#   APP_HOST_ALIASES         Comma-separated extra hostnames (e.g. www.example.org).
+#                            kamal-proxy gets certificates for them too and the
+#                            app redirects them to APP_HOST.
+#   SITE_NAME                Display name of the site (default: Icon Tracker).
+#   TIME_ZONE                Site time zone, a Rails/IANA zone name (default: UTC).
+#   CONTAINER_MEMORY         Memory limit for the app container (default: 768m).
+#   SOURCE_CODE_URL          "Source code" link in the footer (AGPL). bin/deploy
+#                            sets it from the git remote when unset.
 #   TURNSTILE_SITE_KEY       Cloudflare Turnstile site key (blank disables Turnstile).
 #   GEOCODER_USER_AGENT      User-Agent for geocoding requests
 #                            (default: IconTracker/1.0 (+https://APP_HOST)).
@@ -29,17 +38,23 @@ service: icon-tracker
 image: <%= ENV.fetch("KAMAL_REGISTRY_USERNAME").downcase %>/icon-tracker
 
 # Deploy to these servers. The server is shared with other Kamal apps; they all
-# sit behind the same kamal-proxy.
+# sit behind the same kamal-proxy. The memory cap keeps a runaway process here
+# from starving the other apps (Docker kills and restarts the container).
 servers:
   web:
-    - <%= ENV.fetch("DEPLOY_HOST") %>
+    hosts:
+      - <%= ENV.fetch("DEPLOY_HOST") %>
+    options:
+      memory: <%= ENV.fetch("CONTAINER_MEMORY", "768m") %>
 
-# kamal-proxy terminates TLS (Let's Encrypt) for APP_HOST and routes to the app
-# container on port 80 (Thruster). The proxy only switches traffic to a new
-# container once its /up health check passes.
+# kamal-proxy terminates TLS (Let's Encrypt) for APP_HOST and any
+# APP_HOST_ALIASES, and routes to the app container on port 80 (Thruster).
+# The proxy only switches traffic to a new container once its /up health
+# check passes.
+<% app_host_aliases = ENV["APP_HOST_ALIASES"].to_s.split(",").map(&:strip).reject(&:empty?) %>
 proxy:
   ssl: true
-  host: <%= ENV.fetch("APP_HOST") %>
+  hosts: <%= ([ ENV.fetch("APP_HOST") ] + app_host_aliases).uniq.to_json %>
   app_port: 80
   healthcheck:
     path: /up
@@ -68,6 +83,15 @@ env:
     MAIL_FROM: <%= ENV.fetch("MAIL_FROM").to_json %>
     SMTP_ADDRESS: <%= ENV.fetch("SMTP_ADDRESS").to_json %>
     SMTP_PORT: <%= ENV.fetch("SMTP_PORT").to_json %>
+<% if app_host_aliases.any? %>
+    APP_HOST_ALIASES: <%= app_host_aliases.join(",").to_json %>
+<% end %>
+<% unless ENV["SITE_NAME"].to_s.empty? %>
+    SITE_NAME: <%= ENV["SITE_NAME"].to_json %>
+<% end %>
+<% unless ENV["TIME_ZONE"].to_s.empty? %>
+    TIME_ZONE: <%= ENV["TIME_ZONE"].to_json %>
+<% end %>
 <% unless ENV["SOURCE_CODE_URL"].to_s.empty? %>
     SOURCE_CODE_URL: <%= ENV["SOURCE_CODE_URL"].to_json %>
 <% end %>
@@ -85,8 +109,10 @@ env:
     # SQLite there is no separate job host.
     SOLID_QUEUE_IN_PUMA: true
 
-    # Number of Puma worker processes (default: 1).
-    # WEB_CONCURRENCY: 2
+    # One Puma process with 3 threads (plus Solid Queue's threads). Do not set
+    # WEB_CONCURRENCY on the shared server: each extra worker is another full
+    # copy of the app in memory, and SQLite gains little from it.
+    RAILS_MAX_THREADS: 3
 
     # Log everything from Rails (may include personal data).
     # RAILS_LOG_LEVEL: debug
@@ -115,9 +141,11 @@ logging:
     max-size: 100m
 
 # The server is arm64. GitHub Actions builds the image natively on an arm64
-# runner and deploys with `kamal deploy --skip-push`; this section is used when
-# you run `bin/kamal deploy` yourself (emulated via QEMU on an amd64 machine,
-# unless you configure a remote arm64 builder).
+# runner and publishes it (.github/workflows/publish-image.yml); `bin/deploy`
+# runs `kamal deploy --skip-push --version <sha>`, which only pulls that image
+# on the server and needs no Docker on your machine. This section is used only
+# if you run `bin/kamal deploy` without --skip-push (emulated via QEMU on an
+# amd64 machine, unless you configure a remote arm64 builder).
 builder:
   arch: arm64
 

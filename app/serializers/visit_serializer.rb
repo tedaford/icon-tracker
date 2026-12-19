@@ -27,7 +27,7 @@ class VisitSerializer
     if details_public?
       base.merge(parish: parish_json, schedule: visit.schedule.presence, notes: visit.notes.presence)
     else
-      base.merge(details_public_at: visit.details_public_at&.iso8601)
+      base.merge(details_public_at: visit.details_public_at&.utc&.iso8601)
     end
   end
 

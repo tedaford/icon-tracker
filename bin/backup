@@ -1,0 +1,170 @@
+#!/usr/bin/env bash
+# Back up the production data of Icon Tracker to this machine.
+#
+#   bin/backup            take a backup
+#   bin/backup --dry-run  print the commands instead of running them
+#
+# Over SSH to ${DEPLOY_SSH_USER:-root}@$DEPLOY_HOST (from your deploy settings,
+# see bin/deploy), it:
+#   1. finds the running web container,
+#   2. takes a consistent snapshot of the main database
+#      (/rails/storage/production.sqlite3) with sqlite3's .backup, inside the
+#      container, streams it here and deletes the snapshot on the server,
+#   3. streams a tar.gz of the Active Storage files (everything in
+#      /rails/storage except the SQLite files).
+# Then it checks the copy (PRAGMA integrity_check must say "ok", gzip -t) and
+# keeps the newest $KEEP backups (default 14).
+#
+# Only the main database is backed up. The cache, queue and cable databases
+# hold rate-limit counters, pending jobs and nothing else worth restoring; the
+# app recreates them empty.
+#
+# Output: ${ICON_TRACKER_BACKUP_DIR:-~/icon-tracker-backups}/<UTC timestamp>/
+#   production.sqlite3   the database snapshot
+#   storage.tar.gz       Active Storage files
+#   image.txt            the image the container was running (for restores)
+# Backups contain personal data; they are written readable only by you.
+# Restore steps: docs/deployment.md.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# shellcheck source=script/lib/deploy-env.sh
+source script/lib/deploy-env.sh
+
+dry_run=false
+case "${1:-}" in
+  "") ;;
+  --dry-run | -n) dry_run=true ;;
+  -h | --help)
+    sed -n '2,/^set -euo/{/^set -euo/d;s/^# \{0,1\}//;p;}' "$0"
+    exit 0
+    ;;
+  *) deploy_env_die "unknown argument: $1 (try --help)" ;;
+esac
+
+load_deploy_env
+require_deploy_env DEPLOY_HOST
+
+backup_root="${ICON_TRACKER_BACKUP_DIR:-$HOME/icon-tracker-backups}"
+keep="${KEEP:-14}"
+case "$keep" in
+  '' | *[!0-9]* | 0) deploy_env_die "KEEP must be a whole number of at least 1 (got '$keep')" ;;
+esac
+
+if ! $dry_run; then
+  for tool in ssh sqlite3 gzip; do
+    command -v "$tool" > /dev/null || deploy_env_die "$tool is not installed on this machine"
+  done
+fi
+
+target="${DEPLOY_SSH_USER:-root}@$DEPLOY_HOST"
+stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+dest="$backup_root/$stamp"
+partial="$dest.partial"
+storage=/rails/storage
+tmp_dir="$storage/.backup-tmp"
+snapshot="$tmp_dir/production-$stamp.sqlite3"
+
+umask 077
+
+# One SSH connection for every step (a single login / key prompt).
+ssh_control_dir="$(mktemp -d)"
+ssh_opts=(-o ControlMaster=auto -o "ControlPath=$ssh_control_dir/%C" -o ControlPersist=120)
+
+container=""
+snapshot_created=false
+finished=false
+
+cleanup() {
+  if ! $dry_run; then
+    if $snapshot_created && [ -n "$container" ]; then
+      ssh "${ssh_opts[@]}" "$target" "docker exec $container rm -f '$snapshot'" > /dev/null 2>&1 || true
+    fi
+    $finished || { rm -rf "$partial"; echo "Backup failed; nothing was kept." >&2; }
+    ssh "${ssh_opts[@]}" -O exit "$target" > /dev/null 2>&1 || true
+  fi
+  rm -rf "$ssh_control_dir"
+}
+trap cleanup EXIT
+
+# remote CMD: run CMD on the server and print its output.
+remote() {
+  if $dry_run; then
+    printf "+ ssh %s: %s\n" "$target" "$1"
+  else
+    ssh "${ssh_opts[@]}" "$target" "$1"
+  fi
+}
+
+# remote_to FILE CMD: run CMD on the server and write its output to FILE.
+remote_to() {
+  if $dry_run; then
+    printf "+ ssh %s: %s > %s\n" "$target" "$2" "$1"
+  else
+    ssh "${ssh_opts[@]}" "$target" "$2" > "$1"
+  fi
+}
+
+# local_run CMD...: run CMD here.
+local_run() {
+  if $dry_run; then
+    printf '+'
+    printf ' %q' "$@"
+    printf '\n'
+  else
+    "$@"
+  fi
+}
+
+echo "Backing up $target to $dest"
+
+find_container="docker ps --filter label=service=icon-tracker --filter label=role=web --format '{{.ID}}' | head -n 1"
+if $dry_run; then
+  remote "$find_container"
+  container='<container>'
+else
+  container="$(remote "$find_container")"
+  [ -n "$container" ] || deploy_env_die "no running icon-tracker web container on $DEPLOY_HOST"
+fi
+
+local_run mkdir -p "$partial"
+remote_to "$partial/image.txt" "docker inspect --format '{{.Config.Image}}' $container"
+
+# 1. Consistent snapshot of the main database, taken inside the container
+#    (the image ships the sqlite3 CLI). .backup is safe while the app writes.
+snapshot_created=true
+remote "docker exec $container mkdir -p $tmp_dir && docker exec $container sqlite3 -cmd '.timeout 10000' $storage/production.sqlite3 \".backup '$snapshot'\""
+remote_to "$partial/production.sqlite3" "docker exec $container cat '$snapshot'"
+remote "docker exec $container rm -f '$snapshot' && { docker exec $container rmdir $tmp_dir 2> /dev/null || true; }"
+snapshot_created=false
+
+# 2. Active Storage files: the rest of the volume, without SQLite files.
+remote_to "$partial/storage.tar.gz" "docker exec $container tar -C $storage --exclude='*.sqlite3*' --exclude=./.backup-tmp -czf - ."
+
+# 3. Check the copies.
+if $dry_run; then
+  local_run sqlite3 "$partial/production.sqlite3" 'PRAGMA integrity_check'
+  local_run gzip -t "$partial/storage.tar.gz"
+else
+  integrity="$(sqlite3 "$partial/production.sqlite3" 'PRAGMA integrity_check')"
+  [ "$integrity" = "ok" ] || deploy_env_die "integrity check failed: $integrity"
+  gzip -t "$partial/storage.tar.gz" || deploy_env_die "storage.tar.gz is corrupt"
+fi
+local_run mv "$partial" "$dest"
+finished=true
+
+# 4. Keep the newest $keep backups (only folders named like a timestamp).
+if $dry_run; then
+  echo "+ keep the newest $keep backups in $backup_root, delete older ones"
+else
+  backups=()
+  while IFS= read -r dir; do
+    backups+=("$dir")
+  done < <(find "$backup_root" -mindepth 1 -maxdepth 1 -type d -name '[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z' | sort)
+  excess=$((${#backups[@]} - keep))
+  for ((i = 0; i < excess; i++)); do
+    echo "Removing old backup ${backups[$i]}"
+    rm -rf "${backups[$i]}"
+  done
+  echo "Done: $dest ($(du -sh "$dest" | cut -f1))"
+fi

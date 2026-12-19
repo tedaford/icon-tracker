@@ -34,3 +34,6 @@
 /config/*.key
 
 /vendor/bundle
+
+# Private deploy settings belong outside the repository (see config/deploy.env.example).
+/config/deploy.env

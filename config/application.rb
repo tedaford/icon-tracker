@@ -19,6 +19,19 @@ require "rails/test_unit/railtie"
 Bundler.require(*Rails.groups)
 
 module IconTracker
+  # The zone for TIME_ZONE: a Rails name such as "Eastern Time (US & Canada)"
+  # or an IANA name such as "America/New_York"; "UTC" when unset. An unknown
+  # name stops the app from booting rather than silently falling back to
+  # UTC, which would publish visit details at the wrong time.
+  def self.time_zone_from_env(value = ENV["TIME_ZONE"])
+    name = value.to_s.strip
+    return "UTC" if name.empty?
+    return name if ActiveSupport::TimeZone[name]
+
+    raise ArgumentError, "TIME_ZONE=#{value.inspect} is not a known time zone. Use a Rails zone name such as " \
+      "\"Eastern Time (US & Canada)\" or an IANA name such as \"America/New_York\"."
+  end
+
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
@@ -26,15 +39,23 @@ module IconTracker
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[assets tasks])
+    config.autoload_lib(ignore: %w[assets middleware tasks])
 
     # Configuration for the application, engines, and railties goes here.
     #
     # These settings can be overridden in specific environments using the files
     # in config/environments, which are processed later.
     #
-    # config.time_zone = "Central Time (US & Canada)"
+    # The zone people schedule in: form times (such as when a visit's
+    # details become public) are read in it, and "today" for upcoming and
+    # past visits follows it. Stored times are UTC either way.
+    config.time_zone = IconTracker.time_zone_from_env
     # config.eager_load_paths << Rails.root.join("extras")
+
+    # The name this site shows to people (page titles, header, emails, the
+    # passkey and authenticator app labels). The software is still Icon
+    # Tracker; the footer says so when the two differ.
+    config.x.site_name = ENV["SITE_NAME"].to_s.strip.presence || "Icon Tracker"
 
     # Active Record Encryption (used for TOTP secrets). Production reads the
     # keys from the environment (Kamal secrets); development and test use

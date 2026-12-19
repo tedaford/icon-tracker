@@ -1,4 +1,4 @@
-<% content_for :title, "Password and authenticator · Icon Tracker" %>
+<% content_for :title, "Password and authenticator" %>
 
 <main>
   <h1>Password and authenticator app</h1>
@@ -11,7 +11,7 @@
 
   <%= form_with url: account_password_path do |form| %>
     <fieldset>
-      <legend>1. Add Icon Tracker to your authenticator app</legend>
+      <legend>1. Add <%= site_name %> to your authenticator app</legend>
       <figure>
         <%= totp_qr_code_svg(@provisioning_uri) %>
         <figcaption>Scan this code with your authenticator app.</figcaption>

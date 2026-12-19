@@ -17,7 +17,7 @@ stored in SQLite.
 | Passkeys           | `webauthn` gem plus `app/javascript/controllers/passkey_controller.js` |
 | TOTP               | `rotp`, QR codes with `rqrcode` |
 | Audit trail        | `paper_trail` (`versions` table) |
-| Deploy             | Docker image, Kamal 2, GitHub Actions, GHCR |
+| Deploy             | Docker image built by GitHub Actions, published to GHCR, deployed with Kamal 2 from the owner's machine |
 
 ## Domain model
 
@@ -424,6 +424,36 @@ edit, with no whodunnit ("System" in the audit view).
 - **Rate limits** (`rate_limit` in controllers) count in `Rails.cache`: Solid
   Cache in production, a memory store in development, a null store in tests.
 
+## HTTP caching
+
+The anonymous public endpoints answer conditional GETs
+(`PublicHttpCaching`, used by `IconsController` and `EmbedsController`):
+
+| Endpoint | `Cache-Control` | ETag |
+|----------|-----------------|------|
+| `/icons.json`, `/icons/:slug.json` | `max-age=60, public` | digest of the JSON body |
+| `/embed/icons/:slug` (with or without `?map=1`) | `max-age=0, private, must-revalidate` | digest of the HTML with the CSP nonce removed |
+
+- The ETag is always derived from the output itself, never from
+  `updated_at`: the output also changes with the clock alone (a visit's
+  details become public when `details_public_at` passes; visits move from
+  upcoming to current to past). A body-based ETag changes the moment the
+  output does, including after a deploy that changes markup or asset URLs.
+  The server still runs the queries and renders on a revalidation; a 304
+  only saves sending the body.
+- JSON has no per-request content and sets no cookies, so Thruster (and any
+  CDN) may keep it for up to a minute. A change, including a visit's details
+  being hidden again, can therefore take up to a minute to reach every
+  reader.
+- The embed HTML carries a per-request CSP nonce, so it is `private`: a
+  shared cache must never hand one viewer's nonce to another. The browser
+  revalidates it on every load and gets a 304 when nothing changed. Rails
+  sends no `Content-Security-Policy` header with a 304
+  (`ActionDispatch::ContentSecurityPolicy::Middleware`), so the browser keeps
+  the header and body it cached together, whose nonces match.
+- These responses never set a cookie. The full icon page (`/icons/:slug`) is
+  not cached this way: it carries the testimony form's CSRF token.
+
 ## Security headers
 
 - `config/initializers/content_security_policy.rb`: a strict CSP
@@ -436,6 +466,34 @@ edit, with no whodunnit ("System" in the audit view).
   logs.
 - Production forces HTTPS and sends HSTS (`config.force_ssl`); only `/up` is
   exempt from the HTTP-to-HTTPS redirect.
+- Host authorization (`config.hosts`) accepts only `APP_HOST` (and any host
+  for `/up`). Optional `APP_HOST_ALIASES` (comma-separated, e.g. a `www.`
+  name) are answered with a 301 to `https://APP_HOST` with the same path and
+  query by `AliasHostRedirect` (`lib/middleware/`), which runs before host
+  authorization, so no session, CSRF token or passkey ceremony ever starts
+  on an alias. Any other host is still refused.
+
+## Site name
+
+`SITE_NAME` (optional, default "Icon Tracker") is the name the site shows:
+page titles, the header, `application-name`, the invitation email, the
+passkey relying-party name and the authenticator-app label
+(`Rails.configuration.x.site_name`, the `site_name` helper). The software is
+still Icon Tracker: when the names differ, the footer says "<site> runs Icon
+Tracker, free software under the GNU AGPL…".
+
+## Time zone
+
+`TIME_ZONE` (optional, default `UTC`) sets `config.time_zone`
+(`config/application.rb`). It takes a Rails zone name such as
+`Eastern Time (US & Canada)` or an IANA name such as `America/New_York`; an
+unknown name stops the app at boot (`IconTracker.time_zone_from_env`) rather
+than quietly falling back to UTC. It matters for the privacy rule: the
+"Publish details at" time people type in `/manage` is read in this zone (the
+form names it), and "today" for upcoming, current and past visits
+(`Date.current`, `VisitSerializer#timing`) follows it. Times are stored in
+UTC, `/manage` shows them with the zone's abbreviation, and the JSON always
+gives `details_public_at` in UTC (`…Z`).
 
 ## Main files to read
 
@@ -457,4 +515,4 @@ edit, with no whodunnit ("System" in the audit view).
 | `app/javascript/controllers/passkey_controller.js` | Browser side of the WebAuthn ceremonies |
 | `public/embed/v1.js` | The auto-height helper (immutable) |
 | `test/test_helpers/session_test_helper.rb` | How tests sign in and run real ceremonies |
-| `config/deploy.yml`, `.kamal/secrets`, `.github/workflows/` | Deployment |
+| `config/deploy.yml`, `.kamal/secrets`, `bin/deploy`, `bin/backup`, `.github/workflows/` | Deployment and backups |

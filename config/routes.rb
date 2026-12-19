@@ -44,6 +44,7 @@ Rails.application.routes.draw do
   end
 
   get "embed/icons/:id", to: "embeds#show", as: :embed_icon
+  get "privacy", to: "pages#privacy", as: :privacy
 
   namespace :manage do
     root "dashboard#show"

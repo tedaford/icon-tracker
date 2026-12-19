@@ -30,6 +30,11 @@ It follows the same privacy rule as the rest of the public site:
 The embed page sets no cookies, is marked `noindex`, and is the only page of
 the app that other sites may frame. Unknown or unpublished icons return 404.
 
+Visitors' browsers keep a private copy of the embed and check it on every
+page view; when the schedule has not changed the server answers with a short
+"not modified" (304) instead of the whole page. There is nothing to set up
+on the host page for this.
+
 ## 1. Plain iframe (recommended)
 
 ```html
@@ -150,6 +155,10 @@ For sites that want to render the schedule themselves:
 Both endpoints send `Access-Control-Allow-Origin: *` on GET, so any site can
 read them with `fetch()`. No credentials are involved. Unpublished icons
 return 404.
+
+Responses carry an `ETag` and `Cache-Control: max-age=60, public`: caches
+may reuse them for up to a minute, and a request with `If-None-Match` gets a
+304 when nothing has changed. Please don't poll more often than that.
 
 Visits follow the privacy rule. A visit whose details are not yet public
 looks like this:

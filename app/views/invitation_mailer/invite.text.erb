@@ -1,6 +1,6 @@
 Dear <%= @invitation.name %>,
 
-<%= @inviter.display_name %> has invited you to help keep the schedule of icon visits up to date on Icon Tracker, as a <%= @invitation.role %><% if @invitation.icon || @invitation.parish %> for <%= @invitation.scope_label %><% end %>.
+<%= @inviter.display_name %> has invited you to help keep the schedule of icon visits up to date on <%= site_name %>, as a <%= @invitation.role %><% if @invitation.icon || @invitation.parish %> for <%= @invitation.scope_label %><% end %>.
 
 Accept your invitation:
 <%= @accept_url %>

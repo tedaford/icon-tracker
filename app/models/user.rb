@@ -43,7 +43,6 @@ class User < ApplicationRecord
 
   def otp_enabled? = otp_enabled_at.present? && otp_secret.present?
 
-  OTP_ISSUER = "Icon Tracker"
   OTP_DRIFT = 15.seconds
 
   # Password lookup for the fallback login. Costs one bcrypt hash whether or
@@ -78,7 +77,10 @@ class User < ApplicationRecord
     !passkey_required? || passkey_credentials.count > 1
   end
 
-  def self.totp_for(secret) = ROTP::TOTP.new(secret, issuer: OTP_ISSUER)
+  # The label authenticator apps show; changing it never invalidates codes.
+  def self.otp_issuer = Rails.configuration.x.site_name
+
+  def self.totp_for(secret) = ROTP::TOTP.new(secret, issuer: otp_issuer)
 
   # Verifies a TOTP code and records its time step so the same code (or an
   # older one) can never be used again.

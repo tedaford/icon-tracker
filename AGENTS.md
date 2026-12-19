@@ -14,8 +14,9 @@ embed and the JSON show it under a strict privacy rule.
 Rails 8.1 (server-rendered ERB, Turbo, Stimulus via importmap, Propshaft, no
 Node), SQLite with Solid Queue/Cache/Cable, Active Storage on disk,
 `webauthn` (passkeys), `rotp` (TOTP), `paper_trail` (audit trail). Minitest
-with fixtures. Deployed with Kamal 2 from GitHub Actions. Ruby version: see
-`.ruby-version`.
+with fixtures. GitHub Actions builds and publishes the image; the owner
+deploys it with Kamal 2 from their own machine (`bin/deploy`). Ruby version:
+see `.ruby-version`.
 
 More detail: `docs/architecture.md`, `docs/security.md`,
 `docs/deployment.md`, `docs/embedding.md`.
@@ -60,7 +61,9 @@ env RAILS_ENV=test bin/rails db:seed:replant
 GitHub CI (`.github/workflows/ci.yml`) runs the same checks as four jobs,
 all required on `main`: `scan_ruby` (Brakeman, bundler-audit), `scan_js`
 (importmap audit), `lint` (RuboCop) and `test` (`bin/rails db:test:prepare
-test`, then the seed check). There are no system tests yet.
+test`, then the seed check). There are no system tests yet. A fifth job,
+`docker_build`, builds and boots the production image; it is not required
+yet.
 
 ## Codebase map
 
@@ -88,8 +91,11 @@ config/routes.rb         two marked blocks, see "Parallel agents"
 config/initializers/     content_security_policy.rb, session_store.rb,
                          webauthn.rb, paper_trail.rb, filter_parameter_logging.rb
 config/deploy.yml, .kamal/secrets, Dockerfile   deployment
-.github/workflows/       ci.yml, deploy.yml, codeql.yml
-script/github/           protect-main.sh (rulesets), setup-deploy-env.sh
+config/deploy.env.example  every deploy setting (placeholders only)
+bin/deploy, bin/backup   deploy / back up from the owner's machine
+script/lib/deploy-env.sh   their shared settings loader
+.github/workflows/       ci.yml, publish-image.yml, codeql.yml
+script/github/           protect-main.sh (rulesets)
 test/test_helpers/       session_test_helper.rb, env_test_helper.rb
 ```
 
@@ -145,8 +151,10 @@ test/test_helpers/       session_test_helper.rb, env_test_helper.rb
    `master.key`, no real hostnames, IPs or email addresses. Production config
    comes from environment variables (`config/deploy.yml`, `.kamal/secrets`).
    New settings: read `ENV`, add them to `config/deploy.yml`,
-   `.kamal/secrets` (if secret), the deploy workflow,
-   `script/github/setup-deploy-env.sh` and `docs/deployment.md`.
+   `.kamal/secrets` (if secret), `config/deploy.env.example`,
+   `docs/deployment.md`, and the required list in `bin/deploy` if required.
+   GitHub holds no deploy secrets and has no access to the server: never
+   add an SSH key, server address or app secret to a workflow.
 9. **`public/embed/v1.js` is immutable.** Host pages pin it by SRI hash. Never
    edit it, not even whitespace. Changes go in a new `v2.js`, with
    `IconsHelper` (`EMBED_SCRIPT_PATH` and `embed_script_integrity`, which
@@ -230,7 +238,9 @@ test/test_helpers/       session_test_helper.rb, env_test_helper.rb
 - Fill in the PR template, including the security impact checklist.
 - Dependabot opens grouped PRs on Mondays (prefixes `deps` and `ci`). They
   need the same review. Do not hand-edit `Gemfile.lock` to compete with them.
-- Merging to `main` deploys to production. Treat every merge as a release.
+- Merging to `main` publishes the production image
+  (`.github/workflows/publish-image.yml`); the owner then deploys it by hand
+  with `bin/deploy`. Treat every merge as a release.
 
 ## Parallel agents
 
