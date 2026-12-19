@@ -1,0 +1,217 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Post-deploy smoke check for Icon Tracker: verifies the health endpoint,
+# public icon pages and JSON, and (with --production) HTTPS enforcement and
+# HSTS.
+#
+# Usage:
+#   script/smoke-check BASE_URL ICON_SLUG [--production]
+#   script/smoke-check https://levkas.org pokrov --production
+#   script/smoke-check http://localhost:3000 pokrov
+#
+# Exit status: 0 all checks passed, 1 any check failed, 2 bad usage.
+
+require "net/http"
+require "uri"
+require "json"
+require "optparse"
+
+class SmokeCheck
+  TIMEOUT = 10
+
+  def initialize(base_url, slug, production: false)
+    @base = URI.parse(base_url)
+    @slug = slug
+    @production = production
+  end
+
+  def run
+    checks = [
+      [ "health", -> { check_health } ],
+      [ "icon page", -> { check_icon_page } ],
+      [ "icon page not frameable", -> { check_icon_page_not_frameable } ],
+      [ "embed page", -> { check_embed_page } ],
+      [ "embed page frameable", -> { check_embed_page_frameable } ],
+      [ "embed map page", -> { check_embed_map_page } ],
+      [ "icon json", -> { check_icon_json } ],
+      [ "icons list json", -> { check_icons_list_json } ],
+      [ "embed helper script", -> { check_embed_helper_script } ],
+      [ "unknown icon is 404", -> { check_unknown_icon_is_404 } ]
+    ]
+    if @production
+      checks << [ "hsts", -> { check_hsts } ]
+      checks << [ "http redirects to https", -> { check_http_redirects_to_https } ]
+    end
+
+    failures = 0
+    checks.each do |name, check|
+      result = check.call
+      if result == true
+        puts "PASS  #{name}"
+      else
+        failures += 1
+        puts "FAIL  #{name}: #{result}"
+      end
+    end
+    puts "#{checks.size - failures} passed, #{failures} failed"
+    failures.zero?
+  end
+
+  private
+
+  def check_health
+    res = get("/up")
+    return res unless res.is_a?(Net::HTTPResponse)
+
+    res.code == "200" || "status #{res.code}"
+  end
+
+  def check_icon_page
+    res = get("/icons/#{@slug}")
+    return res unless res.is_a?(Net::HTTPResponse)
+    return "status #{res.code}" unless res.code == "200"
+
+    ct = res["content-type"].to_s
+    ct.start_with?("text/html") || "content-type is #{ct.inspect}"
+  end
+
+  def check_icon_page_not_frameable
+    res = get("/icons/#{@slug}")
+    return res unless res.is_a?(Net::HTTPResponse)
+
+    xfo = res["x-frame-options"]
+    csp = res["content-security-policy"].to_s
+    return "x-frame-options is #{xfo.inspect}" unless xfo == "DENY"
+    return "content-security-policy lacks frame-ancestors 'none'" unless csp.include?("frame-ancestors 'none'")
+
+    true
+  end
+
+  def check_embed_page
+    res = get("/embed/icons/#{@slug}")
+    return res unless res.is_a?(Net::HTTPResponse)
+
+    res.code == "200" || "status #{res.code}"
+  end
+
+  def check_embed_page_frameable
+    res = get("/embed/icons/#{@slug}")
+    return res unless res.is_a?(Net::HTTPResponse)
+
+    return "unexpected x-frame-options header #{res["x-frame-options"].inspect}" if res["x-frame-options"]
+
+    csp = res["content-security-policy"].to_s
+    csp.include?("frame-ancestors *") || "content-security-policy lacks frame-ancestors *"
+  end
+
+  def check_embed_map_page
+    res = get("/embed/icons/#{@slug}?map=1")
+    return res unless res.is_a?(Net::HTTPResponse)
+    return "status #{res.code}" unless res.code == "200"
+
+    res["content-security-policy"].to_s.include?("https://tiles.openfreemap.org") ||
+      "content-security-policy lacks https://tiles.openfreemap.org"
+  end
+
+  def check_icon_json
+    res = get("/icons/#{@slug}.json", headers: { "Origin" => "https://example.org" })
+    return res unless res.is_a?(Net::HTTPResponse)
+    return "status #{res.code}" unless res.code == "200"
+
+    ct = res["content-type"].to_s
+    return "content-type is #{ct.inspect}" unless ct.start_with?("application/json")
+    return "access-control-allow-origin is #{res["access-control-allow-origin"].inspect}" unless res["access-control-allow-origin"] == "*"
+
+    body = JSON.parse(res.body)
+    body.is_a?(Hash) || "body is not a JSON object"
+  rescue JSON::ParserError => e
+    "body does not parse as JSON: #{e.message}"
+  end
+
+  def check_icons_list_json
+    res = get("/icons.json")
+    return res unless res.is_a?(Net::HTTPResponse)
+    return "status #{res.code}" unless res.code == "200"
+
+    body = JSON.parse(res.body)
+    return "body is not a JSON object" unless body.is_a?(Hash)
+
+    body["icons"].is_a?(Array) || "missing \"icons\" array"
+  rescue JSON::ParserError => e
+    "body does not parse as JSON: #{e.message}"
+  end
+
+  def check_embed_helper_script
+    res = get("/embed/v1.js")
+    return res unless res.is_a?(Net::HTTPResponse)
+    return "status #{res.code}" unless res.code == "200"
+
+    ct = res["content-type"].to_s
+    return "content-type is #{ct.inspect}" unless ct.include?("javascript")
+    return "access-control-allow-origin is #{res["access-control-allow-origin"].inspect}" unless res["access-control-allow-origin"] == "*"
+
+    true
+  end
+
+  def check_unknown_icon_is_404
+    res = get("/icons/this-icon-does-not-exist-smoke")
+    return res unless res.is_a?(Net::HTTPResponse)
+
+    res.code == "404" || "status #{res.code}"
+  end
+
+  def check_hsts
+    res = get("/icons/#{@slug}")
+    return res unless res.is_a?(Net::HTTPResponse)
+
+    hsts = res["strict-transport-security"].to_s
+    hsts.include?("max-age=") || "strict-transport-security is #{res["strict-transport-security"].inspect}"
+  end
+
+  def check_http_redirects_to_https
+    if @base.scheme != "https"
+      return "BASE_URL must be https with --production"
+    end
+
+    http_base = URI::HTTP.build(host: @base.host)
+    res = get("/icons/#{@slug}", host: http_base)
+    return res unless res.is_a?(Net::HTTPResponse)
+
+    return "status #{res.code}, expected 301 or 308" unless %w[301 308].include?(res.code)
+    return "location is #{res["location"].inspect}" unless res["location"].to_s.start_with?("https://")
+
+    true
+  end
+
+  # Performs a GET against BASE_URL + path and returns the Net::HTTPResponse,
+  # or a failure reason string when the request could not be completed.
+  # Redirects are not followed.
+  def get(path, headers: {}, host: @base)
+    uri = URI.join(host.to_s.sub(%r{/\z}, ""), path)
+    Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https",
+                    open_timeout: TIMEOUT, read_timeout: TIMEOUT) do |http|
+      http.request(Net::HTTP::Get.new(uri.request_uri, headers))
+    end
+  rescue StandardError => e
+    "#{e.class}: #{e.message}"
+  end
+end
+
+options = {}
+parser = OptionParser.new do |opts|
+  opts.banner = "Usage: script/smoke-check BASE_URL ICON_SLUG [--production]"
+  opts.on("--production", "Include production checks (HSTS, https redirect)") do
+    options[:production] = true
+  end
+end
+parser.parse!
+
+base_url, slug = ARGV
+if base_url.nil? || slug.nil?
+  warn parser.banner
+  exit 2
+end
+
+ok = SmokeCheck.new(base_url, slug, production: options[:production]).run
+exit(ok ? 0 : 1)
