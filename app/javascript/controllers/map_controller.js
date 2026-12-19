@@ -106,8 +106,24 @@ export default class extends Controller {
     })
     this.map.on("load", () => {
       this.loaded = true
+      this.localizeLabels()
       this.draw()
     })
+  }
+
+  // Place names in the page's language where the map data has them
+  // (OpenStreetMap's name:ru, for example), otherwise as the basemap style
+  // shows them. Street names are left alone.
+  localizeLabels() {
+    const language = document.documentElement.lang
+    if (!language || language === "en") return
+
+    for (const layer of this.map.getStyle().layers) {
+      if (layer.type !== "symbol" || layer.id.startsWith("highway")) continue
+      const field = this.map.getLayoutProperty(layer.id, "text-field")
+      if (!Array.isArray(field)) continue
+      this.map.setLayoutProperty(layer.id, "text-field", [ "coalesce", [ "get", `name:${language}` ], field ])
+    }
   }
 
   disconnect() {
