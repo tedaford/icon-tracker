@@ -1,0 +1,16 @@
+# The management area (/manage) and the models it edits: icons, parishes,
+# visits. See docs/translation.md.
+en:
+  manage:
+    geocoding:
+      outcome:
+        found: "Found %{items}."
+        missing: "Not set: %{items}."
+        parish_found: "the parish (%{source})"
+        city_found: "the city (%{source})"
+        no_address: "no street address was given, so the parish has no pin of its own"
+        address_not_found: "the street address was not found"
+        city_not_found: "the city was not found"
+        sources:
+          openstreetmap: "OpenStreetMap"
+          census: "US Census Bureau"

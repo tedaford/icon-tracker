@@ -1,0 +1,16 @@
+# Раздел управления (/manage) и модели, которые в нём редактируются:
+# иконы, приходы, посещения. См. docs/translation.md.
+ru:
+  manage:
+    geocoding:
+      outcome:
+        found: "Найдено на карте: %{items}."
+        missing: "Не отмечено на карте: %{items}."
+        parish_found: "приход (%{source})"
+        city_found: "город (%{source})"
+        no_address: "приход (адрес не указан, поэтому своей отметки у прихода нет)"
+        address_not_found: "приход (адрес не найден)"
+        city_not_found: "город (не найден)"
+        sources:
+          openstreetmap: "OpenStreetMap"
+          census: "Бюро переписи населения США"

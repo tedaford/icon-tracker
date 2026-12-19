@@ -17,6 +17,11 @@ module Parish::Geocoding
   STATUSES = %w[pending found partial not_found failed].freeze
   ADDRESS_FIELDS = %w[address city region country].freeze
 
+  # What a lookup found, stored in geocoding_message as space-separated
+  # codes ("parish_found:census city_not_found") so that #geocoding_message
+  # can say it in the reader's language (manage.geocoding.outcome).
+  OUTCOME_CODE = /\A(?:(?:parish|city)_found:(?:openstreetmap|census)|no_address|address_not_found|city_not_found)\z/
+
   included do
     validates :geocoding_status, inclusion: { in: STATUSES }, allow_nil: true
     validates :latitude, :city_latitude, numericality: { in: -90..90 }, allow_nil: true
@@ -40,6 +45,29 @@ module Parish::Geocoding
   # lookups of an unchanged address.
   def geocoding_query
     [ address, city, region, country ].map { |part| part.to_s.squish }.join(" | ")
+  end
+
+  # The outcome of the last lookup as sentences in the current language:
+  # "Found the parish (OpenStreetMap). Not set: the city was not found."
+  # A failed lookup stores the service's error instead, a technical
+  # English message, and older rows a finished English sentence; both are
+  # returned as they are.
+  def geocoding_message
+    stored = super
+    codes = stored.to_s.split
+    return stored if codes.empty? || !codes.all?(OUTCOME_CODE)
+
+    found, missing = codes.partition { |code| code.include?(":") }
+    scope = "manage.geocoding.outcome"
+    found = found.map do |code|
+      point, source = code.split(":")
+      I18n.t("#{scope}.#{point}", source: I18n.t("#{scope}.sources.#{source}"))
+    end
+    missing = missing.map { |code| I18n.t("#{scope}.#{code}") }
+    [
+      (I18n.t("#{scope}.found", items: found.to_sentence) if found.any?),
+      (I18n.t("#{scope}.missing", items: missing.to_sentence) if missing.any?)
+    ].compact.join(" ")
   end
 
   def coordinates? = latitude.present? && longitude.present?
@@ -96,20 +124,20 @@ module Parish::Geocoding
     unless location_manual?
       attributes.merge!(latitude: address_result&.latitude, longitude: address_result&.longitude)
       if address.blank?
-        missing << "no street address was given, so the parish has no pin of its own"
+        missing << "no_address"
       elsif address_result
-        found << "the parish (#{source_name(address_result)})"
+        found << "parish_found:#{source_code(address_result)}"
       else
-        missing << "the street address was not found"
+        missing << "address_not_found"
       end
     end
 
     unless city_location_manual?
       attributes.merge!(city_latitude: city_result&.latitude, city_longitude: city_result&.longitude)
       if city_result
-        found << "the city (#{source_name(city_result)})"
+        found << "city_found:#{source_code(city_result)}"
       else
-        missing << "the city was not found"
+        missing << "city_not_found"
       end
     end
 
@@ -117,16 +145,13 @@ module Parish::Geocoding
     elsif found.empty? then "not_found"
     else "partial"
     end
-    attributes[:geocoding_message] = [
-      ("Found #{found.to_sentence}." if found.any?),
-      ("Not set: #{missing.to_sentence}." if missing.any?)
-    ].compact.join(" ").upcase_first
+    attributes[:geocoding_message] = (found + missing).join(" ")
 
     writing_geocode { update!(attributes) }
   end
 
-  def source_name(result)
-    result.source == "census" ? "US Census Bureau" : "OpenStreetMap"
+  def source_code(result)
+    result.source == "census" ? "census" : "openstreetmap"
   end
 
   # An editor who types coordinates placed the point by hand; one who
