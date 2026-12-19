@@ -5,12 +5,19 @@ require "test_helper"
 class TimeZoneTest < ActionDispatch::IntegrationTest
   # The app reads TIME_ZONE once, at boot; this swaps the zone it booted
   # with for the duration of the block.
+  # Time.zone is the thread's own zone, falling back to Time.zone_default.
+  # Clear the thread's zone for the block and put both back afterwards;
+  # Time.use_zone here would capture the swapped default as the zone to
+  # restore and leak it into later tests on this worker.
   def with_app_time_zone(name)
-    previous = Time.zone_default
+    previous_default = Time.zone_default
+    previous_zone = ActiveSupport::IsolatedExecutionState[:time_zone]
     Time.zone_default = ActiveSupport::TimeZone[name]
-    Time.use_zone(name) { yield }
+    ActiveSupport::IsolatedExecutionState[:time_zone] = nil
+    yield
   ensure
-    Time.zone_default = previous
+    Time.zone_default = previous_default
+    ActiveSupport::IsolatedExecutionState[:time_zone] = previous_zone
   end
 
   def with_time_zone_env(value, &block)
