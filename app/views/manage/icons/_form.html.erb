@@ -29,6 +29,31 @@
     <%= form.text_field :feast_days %>
   </div>
 
+  <fieldset id="icon_russian" aria-describedby="icon_russian_hint">
+    <legend><%= t(".russian") %></legend>
+    <p class="hint" id="icon_russian_hint"><%= t(".russian_hint") %></p>
+
+    <div class="field">
+      <%= form.label :name_ru %>
+      <%= form.text_field :name_ru, lang: "ru" %>
+    </div>
+
+    <div class="field">
+      <%= form.label :summary_ru %>
+      <%= form.text_area :summary_ru, rows: 3, lang: "ru" %>
+    </div>
+
+    <div class="field">
+      <%= form.label :history_ru %>
+      <%= form.text_area :history_ru, rows: 10, lang: "ru" %>
+    </div>
+
+    <div class="field">
+      <%= form.label :feast_days_ru %>
+      <%= form.text_field :feast_days_ru, lang: "ru" %>
+    </div>
+  </fieldset>
+
   <div class="field">
     <%= form.label :public_contact %>
     <%= form.text_field :public_contact, aria: { describedby: "icon_public_contact_hint" } %>

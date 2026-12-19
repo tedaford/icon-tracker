@@ -75,6 +75,64 @@ class Manage::IconsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Iveron Icon of the Theotokos", @iveron.reload.name
   end
 
+  # --- Russian text ---
+
+  RUSSIAN = { name_ru: "Покровская икона Божией Матери", summary_ru: "Краткое описание.",
+              history_ru: "История иконы.", feast_days_ru: "1 октября" }.freeze
+
+  test "the form has fields for the Russian text" do
+    sign_in_as users(:guardian)
+    get edit_manage_icon_path(@pokrov)
+
+    assert_select "fieldset#icon_russian" do
+      assert_select "legend", text: "Russian (optional)"
+      assert_select "#icon_russian_hint", text: /Where a field is blank, they see the English text/
+      assert_select "input[name='icon[name_ru]'][lang=ru]"
+      assert_select "textarea[name='icon[summary_ru]'][lang=ru]"
+      assert_select "textarea[name='icon[history_ru]'][lang=ru]"
+      assert_select "input[name='icon[feast_days_ru]'][lang=ru]"
+      assert_select "label[for=icon_name_ru]", text: "Name in Russian"
+    end
+  end
+
+  test "guardian can save the Russian text of a stewarded icon" do
+    sign_in_as users(:guardian)
+
+    patch manage_icon_path(@pokrov), params: { icon: RUSSIAN }
+    assert_redirected_to edit_manage_icon_path(@pokrov)
+    assert_equal "Icon updated.", flash[:notice]
+    @pokrov.reload
+    RUSSIAN.each { |attribute, value| assert_equal value, @pokrov[attribute], attribute }
+    assert_equal "Pokrov Icon of the Theotokos", @pokrov.name, "the English name is untouched"
+  end
+
+  test "admin can create an icon with Russian text" do
+    sign_in_as users(:admin)
+
+    post manage_icons_path, params: { icon: { name: "Kursk Root Icon", slug: "kursk-root", **RUSSIAN } }
+    icon = Icon.find_by!(slug: "kursk-root")
+    assert_redirected_to edit_manage_icon_path(icon)
+    assert_equal RUSSIAN[:name_ru], icon.name_ru
+    assert_equal RUSSIAN[:history_ru], icon.history_ru
+  end
+
+  test "guardian cannot write the Russian text of an icon they do not steward" do
+    sign_in_as users(:guardian)
+
+    patch manage_icon_path(@iveron), params: { icon: RUSSIAN }
+    assert_response :not_found
+    @iveron.reload
+    RUSSIAN.each_key { |attribute| assert_nil @iveron[attribute], attribute }
+  end
+
+  test "priest cannot write the Russian text of any icon" do
+    sign_in_as users(:priest)
+
+    patch manage_icon_path(@pokrov), params: { icon: RUSSIAN }
+    assert_response :not_found
+    assert_nil @pokrov.reload.name_ru
+  end
+
   test "guardian cannot create or delete icons" do
     sign_in_as users(:guardian)
 

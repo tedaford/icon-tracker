@@ -58,6 +58,9 @@ class Manage::RussianTest < ActionDispatch::IntegrationTest
     get edit_manage_icon_path(@pokrov)
     assert_select ".eyebrow", text: "Редактирование иконы"
     assert_select "h1", { text: "Pokrov Icon of the Theotokos" }, "the editor sees the English name it is editing"
+    assert_select "#icon_russian legend", text: "По-русски (необязательно)"
+    assert_select "#icon_russian_hint", text: /Если поле не заполнено, показывается английский текст\./
+    assert_select "label[for=icon_name_ru]", text: "Название по-русски"
     assert_select "input[type=submit][value=?]", "Сохранить"
     assert_select "a", text: "Отменить"
   end
@@ -73,7 +76,7 @@ class Manage::RussianTest < ActionDispatch::IntegrationTest
     assert_select ".errors h2", text: "Не удалось сохранить — 2 ошибки:"
     assert_select ".errors li", text: "Название не может быть пустым"
 
-    patch manage_icon_path(@pokrov, locale: "ru"), params: { icon: { feast_days: "October 1" } }
+    patch manage_icon_path(@pokrov, locale: "ru"), params: { icon: { feast_days_ru: "1 октября" } }
     assert_equal "Изменения сохранены.", flash[:notice]
 
     delete manage_icon_path(icons(:iveron), locale: "ru")

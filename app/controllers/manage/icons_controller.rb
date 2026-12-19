@@ -59,7 +59,8 @@ module Manage
     end
 
     def icon_params
-      params.expect(icon: %i[name slug summary history feast_days public_contact published image])
+      params.expect(icon: %i[name slug summary history feast_days name_ru summary_ru history_ru feast_days_ru
+                            public_contact published image])
     end
   end
 end
