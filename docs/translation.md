@@ -54,6 +54,11 @@ as written, in whatever language their author used.
 - Dates: `l(date, format: :visit_day)` and `Visit#date_range_label`, never
   `strftime` with month names. A month on its own ("December 2026") uses
   `date.standalone_month_names` (Russian «декабрь», not «декабря»).
+- Time zone names (`ApplicationHelper#time_zone_label`) are under
+  `time_zones` in `en.yml` / `ru.yml`, keyed by tz database name
+  (`"Europe/Moscow"`). Only likely zones are listed (US, Canada, Russia);
+  others show the Rails name. A site whose `TIME_ZONE` is missing can add
+  its zone to both files.
 - The icon page's "Embed this" section takes `?embed_locale=` to choose the
   language written into the snippets it shows.
 

@@ -22,6 +22,10 @@ module Parish::Geocoding
   # can say it in the reader's language (manage.geocoding.outcome).
   OUTCOME_CODE = /\A(?:(?:parish|city)_found:(?:openstreetmap|census)|no_address|address_not_found|city_not_found)\z/
 
+  # Why a lookup failed, stored in geocoding_message as "failed:timeout".
+  # The technical detail goes to the log only.
+  FAILURE_CODE = /\Afailed:(\w+)\z/
+
   included do
     validates :geocoding_status, inclusion: { in: STATUSES }, allow_nil: true
     validates :latitude, :city_latitude, numericality: { in: -90..90 }, allow_nil: true
@@ -49,13 +53,18 @@ module Parish::Geocoding
 
   # The outcome of the last lookup as sentences in the current language:
   # "Found the parish (OpenStreetMap). Not set: the city was not found."
-  # A failed lookup stores the service's error instead, a technical
-  # English message, and older rows a finished English sentence; both are
-  # returned as they are.
+  # A failed lookup stores "failed:<reason>" (a Geocoder::Error reason) and
+  # reads "The address lookup service did not answer in time. Try again
+  # later." Older failed rows hold the service's technical English message,
+  # which is shown as the general failure; older successful rows hold a
+  # finished English sentence, returned as it is.
   def geocoding_message
     stored = super
+    return stored if stored.blank?
+    return failure_message(stored) if geocoding_status == "failed" || stored.match?(FAILURE_CODE)
+
     codes = stored.to_s.split
-    return stored if codes.empty? || !codes.all?(OUTCOME_CODE)
+    return stored unless codes.all?(OUTCOME_CODE)
 
     found, missing = codes.partition { |code| code.include?(":") }
     scope = "manage.geocoding.outcome"
@@ -96,14 +105,24 @@ module Parish::Geocoding
     end
   end
 
-  # Called by GeocodeParishJob once its retries are exhausted.
+  # Called by GeocodeParishJob once its retries are exhausted. Stores the
+  # reason as a code (see FAILURE_CODE) and logs the technical message.
   def record_geocoding_failure!(error)
+    reason = error.try(:reason).presence_in(Geocoder::Error::REASONS) || :unknown
+    Rails.logger.warn("Geocoding parish #{id} failed (#{reason}): #{error.message}")
     writing_geocode do
-      update!(geocoding_status: "failed", geocoding_message: error.message.truncate(250), geocoded_at: Time.current)
+      update!(geocoding_status: "failed", geocoding_message: "failed:#{reason}", geocoded_at: Time.current)
     end
   end
 
   private
+
+  def failure_message(stored)
+    reason = stored[FAILURE_CODE, 1]
+    reason = "unknown" unless reason&.to_sym.in?(Geocoder::Error::REASONS)
+    scope = "manage.geocoding.failure"
+    I18n.t("#{scope}.message", reason: I18n.t("#{scope}.reasons.#{reason}"))
+  end
 
   def writing_geocode?
     @writing_geocode.present?

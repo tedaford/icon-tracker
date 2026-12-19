@@ -96,15 +96,15 @@ class Manage::ParishesControllerTest < ActionDispatch::IntegrationTest
 
   test "the list shows lookup failures and the form explains them" do
     @parish.update_columns(location_manual: false, city_location_manual: false, geocoding_status: "failed",
-                           geocoding_message: "Timed out contacting nominatim.openstreetmap.org", geocoded_at: 1.hour.ago)
+                           geocoding_message: "failed:timeout", geocoded_at: 1.hour.ago)
     sign_in_as users(:admin)
 
     get manage_parishes_path
-    assert_select "##{ActionView::RecordIdentifier.dom_id(@parish, :map)}", text: /Lookup failed.*Timed out/m
+    assert_select "##{ActionView::RecordIdentifier.dom_id(@parish, :map)}", text: /Lookup failed.*did not answer in time/m
 
     with_fake_geocoder do
       get edit_manage_parish_path(@parish)
-      assert_select "#parish_geocoding_status", text: /Lookup failed.*Timed out contacting/m
+      assert_select "#parish_geocoding_status", text: /Lookup failed.*The address lookup service did not answer in time\. Please try again later\./m
       assert_select "input[name='parish[geocode_again]'][type=checkbox]"
       assert_select "input[name='parish[city_latitude]']"
       assert_select "input[name='parish[location_manual]'][type=checkbox]"

@@ -18,7 +18,9 @@ require "net/http"
 #   public map shows while a visit's details are hidden.
 #
 # Each returns a Geocoder::Result or nil (no match) and raises Geocoder::Error
-# when a service cannot be reached (timeout, HTTP error, bad response).
+# when a service cannot be reached (timeout, HTTP error, bad response). The
+# error's message is technical English for the logs; its #reason is a code
+# that Parish#geocoding_message words for the reader.
 # Requests from this process are spaced at least a second apart, and results
 # are cached, so repeated lookups of the same place cost nothing.
 #
@@ -43,7 +45,20 @@ class Geocoder
 
   Result = Data.define(:latitude, :longitude, :source)
 
-  class Error < StandardError; end
+  # message: technical detail for the logs ("nominatim.example.org answered
+  # HTTP 503"). reason: what went wrong, one of REASONS, for the interface.
+  class Error < StandardError
+    REASONS = %i[http_error timeout unreachable unreadable unknown].freeze
+
+    attr_reader :reason
+
+    def initialize(message = nil, reason: :unknown)
+      raise ArgumentError, "unknown Geocoder::Error reason #{reason.inspect}" unless reason.in?(REASONS)
+
+      super(message)
+      @reason = reason
+    end
+  end
 
   # Ensures at least `interval` seconds between requests made by this
   # process. GeocodeParishJob limits itself to one running job at a time,
@@ -82,12 +97,12 @@ class Geocoder
         open_timeout: @open_timeout, read_timeout: @read_timeout, write_timeout: @read_timeout) do |http|
         http.request(Net::HTTP::Get.new(uri, headers))
       end
-      raise Error, "#{uri.host} answered HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
+      raise Error.new("#{uri.host} answered HTTP #{response.code}", reason: :http_error) unless response.is_a?(Net::HTTPSuccess)
       response.body
     rescue Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout
-      raise Error, "Timed out contacting #{uri.host}"
+      raise Error.new("Timed out contacting #{uri.host}", reason: :timeout)
     rescue SocketError, SystemCallError, IOError, OpenSSL::SSL::SSLError, Net::ProtocolError => e
-      raise Error, "Could not reach #{uri.host} (#{e.class.name})"
+      raise Error.new("Could not reach #{uri.host} (#{e.class.name})", reason: :unreachable)
     end
   end
 
@@ -195,7 +210,7 @@ class Geocoder
   def parse_json(body)
     JSON.parse(body)
   rescue JSON::ParserError, TypeError
-    raise Error, "Unreadable response from the geocoding service"
+    raise Error.new("Unreadable response from the geocoding service", reason: :unreadable)
   end
 
   def result(latitude, longitude, source)
@@ -205,7 +220,7 @@ class Geocoder
 
     Result.new(latitude:, longitude:, source:)
   rescue ArgumentError
-    raise Error, "Unreadable coordinates from the geocoding service"
+    raise Error.new("Unreadable coordinates from the geocoding service", reason: :unreadable)
   end
 
   # Results (including "no match") are cached by request URL, so the same

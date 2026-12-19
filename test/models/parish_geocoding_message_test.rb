@@ -33,8 +33,44 @@ class ParishGeocodingMessageTest < ActiveSupport::TestCase
       shown(stored, :ru)
   end
 
-  test "a service error and older sentences are shown as stored" do
-    assert_equal "Timed out contacting nominatim.openstreetmap.org", shown("Timed out contacting nominatim.openstreetmap.org", :ru)
+  test "a failed lookup says why in the reader's language" do
+    @parish.geocoding_status = "failed"
+
+    assert_equal "The address lookup service did not answer in time. Please try again later.", shown("failed:timeout", :en)
+    assert_equal "Служба поиска адресов не ответила вовремя. Попробуйте ещё раз позже.", shown("failed:timeout", :ru)
+    assert_equal "Не удалось связаться со службой поиска адресов. Попробуйте ещё раз позже.", shown("failed:unreachable", :ru)
+    assert_equal "Служба поиска адресов ответила ошибкой. Попробуйте ещё раз позже.", shown("failed:http_error", :ru)
+    assert_equal "Не удалось прочитать ответ службы поиска адресов. Попробуйте ещё раз позже.", shown("failed:unreadable", :ru)
+    assert_equal "При поиске адреса что-то пошло не так. Попробуйте ещё раз позже.", shown("failed:gremlins", :ru),
+      "an unknown reason gets the general message"
+  end
+
+  test "an older failure's technical message is never shown" do
+    @parish.geocoding_status = "failed"
+
+    assert_equal "Something went wrong while looking up the address. Please try again later.",
+      shown("Timed out contacting nominatim.openstreetmap.org", :en)
+    assert_equal "При поиске адреса что-то пошло не так. Попробуйте ещё раз позже.",
+      shown("Could not reach geocoding.geo.census.gov (SocketError)", :ru)
+  end
+
+  test "a failed lookup stores the reason code and logs the detail" do
+    error = Geocoder::Error.new("Could not reach nominatim.openstreetmap.org (SocketError)", reason: :unreachable)
+    log = StringIO.new
+    previous_logger = Rails.logger
+    Rails.logger = ActiveSupport::Logger.new(log)
+
+    @parish.record_geocoding_failure!(error)
+
+    assert_equal "failed", @parish.reload.geocoding_status
+    assert_equal "failed:unreachable", @parish[:geocoding_message]
+    assert_match "Could not reach nominatim.openstreetmap.org (SocketError)", log.string
+    assert_match "parish #{@parish.id}", log.string
+  ensure
+    Rails.logger = previous_logger
+  end
+
+  test "older sentences are shown as stored" do
     assert_equal "Found the parish (OpenStreetMap).", shown("Found the parish (OpenStreetMap).", :ru)
     assert_equal "city_found:elsewhere", shown("city_found:elsewhere", :en), "an unknown code is not translated"
     assert_nil shown(nil, :ru)

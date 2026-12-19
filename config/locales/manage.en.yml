@@ -61,6 +61,15 @@ en:
         sources:
           openstreetmap: "OpenStreetMap"
           census: "US Census Bureau"
+      # A failed lookup: Geocoder::Error reasons.
+      failure:
+        message: "%{reason} Please try again later."
+        reasons:
+          http_error: "The address lookup service answered with an error."
+          timeout: "The address lookup service did not answer in time."
+          unreachable: "The address lookup service could not be reached."
+          unreadable: "The address lookup service sent an answer that could not be read."
+          unknown: "Something went wrong while looking up the address."
 
     dashboard:
       show:
