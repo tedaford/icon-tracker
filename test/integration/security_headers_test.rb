@@ -1,7 +1,10 @@
 require "test_helper"
 require_relative "../test_helpers/env_test_helper"
+require_relative "../test_helpers/visit_map_test_helper"
 
 class SecurityHeadersTest < ActionDispatch::IntegrationTest
+  include VisitMapTestHelper
+
   def csp = response.headers["Content-Security-Policy"]
 
   def directive(name)
@@ -64,6 +67,48 @@ class SecurityHeadersTest < ActionDispatch::IntegrationTest
       assert_equal "script-src 'self' https://challenges.cloudflare.com", directive("script-src").sub(/ 'nonce-[^']+'/, "")
       assert_equal "frame-src 'self' https://challenges.cloudflare.com", directive("frame-src")
     end
+  end
+
+  test "only pages with a map may fetch the basemap" do
+    get icon_path(icons(:pokrov))
+    assert_equal "connect-src 'self' https://tiles.openfreemap.org", directive("connect-src")
+    assert_equal "worker-src 'self'", directive("worker-src")
+    assert_equal "img-src 'self' data:", directive("img-src")
+    assert_equal "frame-ancestors 'none'", directive("frame-ancestors")
+    assert_no_match(/unsafe-inline|unsafe-eval|blob:/, csp)
+
+    [ root_path, new_session_path, embed_icon_path(icons(:pokrov)) ].each do |path|
+      get path
+      assert_equal "connect-src 'self'", directive("connect-src"), path
+      assert_nil directive("worker-src"), path
+      assert_no_match(/openfreemap/, csp, path)
+    end
+  end
+
+  test "the embed with a map may also start MapLibre's worker from a data: URL" do
+    get embed_icon_path(icons(:pokrov), map: 1)
+    assert_equal "connect-src 'self' https://tiles.openfreemap.org", directive("connect-src")
+    assert_equal "worker-src 'self' data:", directive("worker-src")
+    assert_equal "frame-ancestors *", directive("frame-ancestors")
+    assert_equal "default-src 'self'", directive("default-src")
+    assert_match(/\Ascript-src 'self' 'nonce-[A-Za-z0-9+\/=]+'\z/, directive("script-src"))
+    assert_no_match(/unsafe-inline|unsafe-eval|blob:/, csp)
+    assert_nil response.headers["X-Frame-Options"]
+  end
+
+  test "every script on the embed with a map carries the nonce" do
+    with_city_coordinates { get embed_icon_path(icons(:pokrov), map: 1) }
+    assert_select "[data-controller=map]"
+    nonce = directive("script-src")[/'nonce-([^']+)'/, 1]
+    assert_select "script:not([nonce])", count: 0
+    assert_select "script[nonce=?]", nonce, minimum: 3
+  end
+
+  test "map assets can be loaded by an opaque-origin (sandboxed) embed" do
+    # Module scripts from a sandboxed iframe without allow-same-origin are
+    # cross-origin requests; production serves /assets from public/ with
+    # this header.
+    assert_equal "*", Rails.application.config.public_file_server.headers["access-control-allow-origin"]
   end
 
   test "the embed helper script can be loaded cross-origin for SRI" do

@@ -1,8 +1,12 @@
 class Parish < ApplicationRecord
+  include Geocoding
+
   has_many :visits, dependent: :restrict_with_error
   has_many :parish_memberships, dependent: :destroy
   has_many :clergy, through: :parish_memberships, source: :user
 
+  # Covers the map columns too (both points, the manual flags and the
+  # geocoding status), so every moved pin is in the audit trail.
   has_paper_trail
 
   validates :name, :city, :country, presence: true

@@ -37,15 +37,77 @@
       <span class="hint" id="parish_country_hint">Two-letter country code, e.g. US.</span>
     </div>
 
+  </fieldset>
+
+  <fieldset id="parish_map_location">
+    <legend>Map location</legend>
+
+    <% if parish.persisted? %>
+      <p id="parish_geocoding_status">
+        <%= geocoding_badge(parish) %>
+        <% if parish.geocoding_message.present? %><%= parish.geocoding_message %><% end %>
+        <% if parish.geocoded_at %>
+          <span class="muted">(last looked up <%= time_ago_in_words(parish.geocoded_at) %> ago)</span>
+        <% end %>
+      </p>
+    <% end %>
+    <p class="hint">
+      <% if Geocoder.enabled? %>
+        After you save, both points are looked up from the address (OpenStreetMap Nominatim, then
+        the US Census Bureau for US addresses). Check the result and type corrected coordinates if
+        needed: points you type are never overwritten. Clear them to let the lookup fill them in again.
+      <% else %>
+        Automatic lookup is off on this server. Type the coordinates by hand.
+      <% end %>
+    </p>
+
     <div class="field">
-      <%= form.label :latitude %>
+      <%= form.label :latitude, "Parish latitude" %>
       <%= form.number_field :latitude, step: "any", min: -90, max: 90 %>
     </div>
 
     <div class="field">
-      <%= form.label :longitude %>
-      <%= form.number_field :longitude, step: "any", min: -180, max: 180 %>
+      <%= form.label :longitude, "Parish longitude" %>
+      <%= form.number_field :longitude, step: "any", min: -180, max: 180, aria: { describedby: "parish_longitude_hint" } %>
+      <span class="hint" id="parish_longitude_hint">The church building. Shown publicly only once a visit's details are announced.</span>
     </div>
+
+    <div class="field">
+      <%= form.label :location_manual do %>
+        <%= form.check_box :location_manual %>
+        Parish pin placed by hand (automatic lookup won't move it)
+      <% end %>
+    </div>
+
+    <div class="field">
+      <%= form.label :city_latitude, "City latitude" %>
+      <%= form.number_field :city_latitude, step: "any", min: -90, max: 90 %>
+    </div>
+
+    <div class="field">
+      <%= form.label :city_longitude, "City longitude" %>
+      <%= form.number_field :city_longitude, step: "any", min: -180, max: 180, aria: { describedby: "parish_city_longitude_hint" } %>
+      <span class="hint" id="parish_city_longitude_hint">
+        The centre of the city, never the church: the public map shows this point while a visit's details are
+        still hidden.
+      </span>
+    </div>
+
+    <div class="field">
+      <%= form.label :city_location_manual do %>
+        <%= form.check_box :city_location_manual %>
+        City point placed by hand (automatic lookup won't move it)
+      <% end %>
+    </div>
+
+    <% if parish.persisted? && Geocoder.enabled? %>
+      <div class="field">
+        <%= form.label :geocode_again do %>
+          <%= form.check_box :geocode_again %>
+          Look the address up again when saving
+        <% end %>
+      </div>
+    <% end %>
   </fieldset>
 
   <div class="field">

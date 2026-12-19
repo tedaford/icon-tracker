@@ -1,0 +1,83 @@
+/* The visit map (icons/_map.html.erb, map_controller.js). Loaded with the
+   vendored maplibre-gl.css, only on pages that show a map: the icon page
+   (next to application.css) and the embed with ?map=1 (next to embed.css),
+   so it only uses colours both palettes share. */
+
+.visit-map { margin: 0 0 1.5rem; }
+/* Button styles set display, which would override the hidden attribute. */
+.visit-map[hidden], .visit-map [hidden] { display: none; }
+
+.visit-map__canvas {
+  height: clamp(18rem, 45vh, 28rem);
+  border: 1px solid #e4ddd1;
+  border-radius: 6px;
+  background: #eef1f2;
+  overflow: hidden;
+}
+.visit-map--compact .visit-map__canvas { height: 16rem; }
+.visit-map--compact .maplibregl-ctrl-attrib { font-size: 0.68rem; }
+
+.visit-map__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  margin-top: 0.6rem;
+}
+.visit-map__play {
+  font: 600 0.95rem/1.2 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid #8a1c2b;
+  border-radius: 6px;
+  background: #8a1c2b;
+  color: #fff;
+  cursor: pointer;
+}
+.visit-map__play:hover { background: #6d1522; }
+.visit-map__play:focus-visible { outline: 3px solid #1d5fbf; outline-offset: 2px; }
+.visit-map__status { margin: 0; font-size: 0.95rem; color: #5b534c; }
+
+.visit-map__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.1rem;
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  font-size: 0.88rem;
+  color: #5b534c;
+}
+.visit-map__legend li { display: flex; align-items: center; gap: 0.35rem; }
+.visit-map__key {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #cfc5b4;
+}
+.visit-map__key--past { background: #5b534c; }
+.visit-map__key--confirmed { background: #8a1c2b; }
+.visit-map__key--tentative { background: #a8843a; }
+/* City-only points: hollow, inside a faint "approximate area" halo. */
+.visit-map__key--city { background: #fff; border-color: #8a1c2b; box-shadow: 0 0 0 4px rgb(138 28 43 / 0.18); }
+
+.visit-map--compact .visit-map__legend { font-size: 0.8rem; }
+.visit-map--compact { margin-bottom: 0.75rem; }
+
+/* The journey marker. MapLibre positions it with a transform. */
+.visit-map__marker {
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: #a8843a;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px #8a1c2b, 0 2px 6px rgb(0 0 0 / 0.35);
+}
+
+/* Popups hold a copy of the visit's list entry. */
+.visit-map__popup { font-size: 0.92rem; line-height: 1.45; color: #26211d; }
+.visit-map__popup p { margin: 0.2rem 0 0; }
+.visit-map__popup > :first-child { font-weight: 600; margin-top: 0; padding-right: 1rem; }
+.maplibregl-popup-content { padding: 0.7rem 0.9rem; border-radius: 6px; }
+.visit-map--compact .visit-map__popup { max-height: 7.5rem; overflow: auto; font-size: 0.85rem; }
