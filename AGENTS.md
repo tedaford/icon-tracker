@@ -102,8 +102,9 @@ test/test_helpers/       session_test_helper.rb, env_test_helper.rb
 
 ## Invariants (non-negotiable)
 
-1. **Visit privacy rule.** Before `details_public_at`, public HTML, the embed
-   and JSON show only dates, status and city/region/country
+1. **Visit privacy rule.** Before `details_public_at` (and for as long as it
+   is blank), public HTML, the embed and JSON show only dates, status and
+   city/region/country
    (`Visit#public_label`, `Parish#location_label`). Never the parish name,
    address, coordinates, schedule or notes. Public queries start from
    `Visit.publicly_listed` (cancelled visits are never public). Branch on

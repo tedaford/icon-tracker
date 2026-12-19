@@ -18,4 +18,27 @@ class VisitTest < ActiveSupport::TestCase
       visits(:upcoming).update!(notes: "Changed")
     end
   end
+
+  test "a visit without a publish time keeps its details hidden" do
+    visit = visits(:upcoming)
+    visit.update!(details_public_at: nil)
+    assert_not visit.details_public?
+    assert_not visit.details_public?(10.years.from_now)
+  end
+
+  test "publish_details_now stamps the current time" do
+    visit = visits(:details_hidden)
+    freeze_time do
+      visit.update!(publish_details_now: true)
+      assert_equal Time.current, visit.details_public_at
+      assert visit.details_public?
+    end
+  end
+
+  test "publish_details_now leaves an earlier publish time alone" do
+    visit = visits(:upcoming)
+    published_at = visit.details_public_at
+    visit.update!(publish_details_now: true)
+    assert_equal published_at, visit.reload.details_public_at
+  end
 end

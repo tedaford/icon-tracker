@@ -83,12 +83,19 @@ def seed_visit(icon:, parish:, starts_in:, days:, **attributes)
     visit.starts_on = starts_in.from_now.to_date
     visit.ends_on = visit.starts_on + days
     visit.assign_attributes(attributes)
+  end.tap do |visit|
+    # Databases seeded when a blank publish time still meant "public".
+    if visit.details_public_at.nil? && attributes[:details_public_at]
+      visit.update!(details_public_at: attributes[:details_public_at])
+    end
   end
 end
 
 past = seed_visit icon: pokrov, parish: st_seraphim, starts_in: -45.days, days: 1, status: "confirmed",
+  details_public_at: 60.days.ago,
   schedule: "Saturday: Vigil at 6 pm\nSunday: Divine Liturgy at 9 am, Akathist after"
 seed_visit icon: pokrov, parish: st_nicholas, starts_in: 12.days, days: 2, status: "confirmed",
+  details_public_at: 1.day.ago,
   schedule: "Friday: Akathist at 7 pm\nSaturday: Vigil at 6 pm\nSunday: Divine Liturgy at 9:30 am",
   notes: "Parking is available behind the church."
 # Details stay hidden until a week before the visit: the public sees only

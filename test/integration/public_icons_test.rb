@@ -219,4 +219,20 @@ class PublicIconsTest < ActionDispatch::IntegrationTest
     get icon_path(icons(:iveron), format: :json)
     assert_response :not_found
   end
+
+  test "a visit with no publish time shows no details anywhere" do
+    @hidden.update!(details_public_at: nil)
+
+    get icon_path(@icon)
+    assert_response :success
+    assert_select "#visit_#{@hidden.id}", text: /Riverton, NY, US/
+    assert_select "#visit_#{@hidden.id}", text: /will be announced later/
+    SECRETS.each { |secret| assert_no_match secret, response.body }
+
+    get icon_path(@icon, format: :json)
+    SECRETS.each { |secret| assert_no_match secret, response.body }
+
+    get embed_icon_path(@icon, map: 1)
+    SECRETS.each { |secret| assert_no_match secret, response.body }
+  end
 end

@@ -71,7 +71,7 @@ class Manage::VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_select "select[name='visit[parish_id]']", count: 0
     assert_select "dd", text: @pokrov.name
     assert_select "input[type=datetime-local][name='visit[details_public_at]']"
-    assert_select ".hint", text: /Until this time the public sees only the dates and city\/region\. Leave blank to publish details immediately\./
+    assert_select ".hint", text: /Until this time the public sees only the dates and city\/region\. Leave it blank to keep the details hidden\./
     assert_select "button", text: "Delete visit", count: 0
 
     patch manage_visit_path(@upcoming), params: { visit: { schedule: "Sunday 10am Liturgy", status: "tentative" } }
@@ -241,8 +241,33 @@ class Manage::VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".versions td", text: "Fr. John"
     assert_select ".versions td", text: "Reader Nectarios"
     assert_select ".versions li", text: /schedule.*New schedule/m
-    assert_select ".versions li", text: /details_public_at.*\(blank\).*2027-01-05 18:30/m
+    assert_select ".versions li", text: /details_public_at.*2027-01-05 18:30/m
     assert_select ".versions li", text: /ends_on.*#{old_ends_on.iso8601}.*#{(old_ends_on + 1).iso8601}/m
     assert_select ".versions li", text: /updated_at/, count: 0
+  end
+
+  test "a new visit keeps its details hidden unless a time is set" do
+    sign_in_as users(:guardian)
+    post manage_visits_path, params: new_visit_params
+    visit = Visit.order(:created_at).last
+    assert_nil visit.details_public_at
+    assert_not visit.details_public?
+
+    get manage_visits_path
+    assert_select "td", text: /Hidden\s+\(no publish time set\)/
+  end
+
+  test "publish the details now from the form" do
+    sign_in_as users(:other_priest)
+    get edit_manage_visit_path(@hidden)
+    assert_select "input[type=checkbox][name='visit[publish_details_now]']"
+
+    freeze_time do
+      patch manage_visit_path(@hidden), params: { visit: { publish_details_now: "1" } }
+      assert_equal Time.current, @hidden.reload.details_public_at
+    end
+
+    get edit_manage_visit_path(@hidden)
+    assert_select "input[type=checkbox][name='visit[publish_details_now]']", count: 0
   end
 end

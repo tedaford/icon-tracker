@@ -60,10 +60,19 @@
     <%= form.label :details_public_at, "Publish details at" %>
     <%= form.datetime_field :details_public_at, aria: { describedby: "visit_details_public_at_hint" } %>
     <span class="hint" id="visit_details_public_at_hint">
-      Until this time the public sees only the dates and city/region. Leave blank to publish details immediately.
+      Until this time the public sees only the dates and city/region. Leave it blank to keep the details hidden.
       Times are in <%= time_zone_label %>.
     </span>
   </div>
+
+  <% unless visit.details_public? %>
+    <div class="field">
+      <%= form.label :publish_details_now do %>
+        <%= form.check_box :publish_details_now %>
+        Publish the details now
+      <% end %>
+    </div>
+  <% end %>
 
   <div class="actions">
     <%= form.submit %>
