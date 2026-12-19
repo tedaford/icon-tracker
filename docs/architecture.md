@@ -17,7 +17,7 @@ stored in SQLite.
 | Passkeys           | `webauthn` gem plus `app/javascript/controllers/passkey_controller.js` |
 | TOTP               | `rotp`, QR codes with `rqrcode` |
 | Audit trail        | `paper_trail` (`versions` table) |
-| Deploy             | Docker image, Kamal 2, GitHub Actions, GHCR |
+| Deploy             | Docker image built by GitHub Actions, published to GHCR, deployed with Kamal 2 from the owner's machine |
 
 ## Domain model
 
@@ -457,4 +457,4 @@ edit, with no whodunnit ("System" in the audit view).
 | `app/javascript/controllers/passkey_controller.js` | Browser side of the WebAuthn ceremonies |
 | `public/embed/v1.js` | The auto-height helper (immutable) |
 | `test/test_helpers/session_test_helper.rb` | How tests sign in and run real ceremonies |
-| `config/deploy.yml`, `.kamal/secrets`, `.github/workflows/` | Deployment |
+| `config/deploy.yml`, `.kamal/secrets`, `bin/deploy`, `bin/backup`, `.github/workflows/` | Deployment and backups |

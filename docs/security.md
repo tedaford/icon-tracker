@@ -124,9 +124,12 @@ frame, which cannot reach the host page or navigate it.
   the server's environment, so this protects backups and database copies
   more than a live compromise); invitation tokens are stored as digests (but
   see the queue note under known gaps).
-- The deploy pipeline needs a merged PR with green CI, and can additionally
-  require approval of the `production` environment (see
-  [deployment.md](deployment.md)).
+- GitHub cannot deploy. It only publishes an image after a merged PR with
+  green CI; the owner deploys from their own machine (`bin/deploy`). GitHub
+  holds no SSH key, server address or app secret, so a compromised
+  workflow or third-party action can publish a bad image but cannot reach
+  the server, which is shared with other sites (see
+  [deployment.md](deployment.md#why-github-has-no-access-to-the-server)).
 
 ## Physical safety of the icon and guardian
 
@@ -259,8 +262,10 @@ Limits to be aware of:
   (`scan_ruby`, `scan_js`, `lint`, `test`) with no bypass, and needs the code
   owner's approval (only the owner may bypass that review, and only through a
   PR).
-- Workflows run with `contents: read` by default; only the deploy job gets
-  `packages: write`. Checkouts use `persist-credentials: false`.
+- Workflows run with `contents: read` by default; only the image publish
+  job gets `packages: write`, with its own short-lived `GITHUB_TOKEN`.
+  Checkouts use `persist-credentials: false`. No workflow uses any
+  repository secret.
 - Secret scanning and push protection are enabled by `protect-main.sh`.
 
 ## Secrets handling
@@ -271,12 +276,16 @@ Limits to be aware of:
   too, so the public repository holds no real hostnames, IPs or emails.
 - Development and test use fixed, non-secret Active Record encryption keys
   (`config/application.rb`), so contributors need no credentials.
-- In production every secret comes from GitHub Actions secrets, passed to
-  Kamal as environment variables. The deploy job fails early, naming any
-  missing variable or secret.
-- SSH: a dedicated deploy key, and a pinned `known_hosts` entry with
-  `StrictHostKeyChecking yes`, so the deploy cannot be redirected to another
-  host.
+- In production every secret comes from the owner's private deploy
+  settings file (`~/.config/icon-tracker/deploy.env`, outside the
+  repository), which `bin/deploy` loads and passes to Kamal as environment
+  variables. `bin/deploy` refuses to run if the file is readable by anyone
+  else, and fails early, naming (never printing) any missing setting.
+  Kamal hands the app's secrets to the container through an env file on the
+  server; they are never baked into the image.
+- The server pulls the image with a token that can only read packages
+  (`read:packages`); Kamal stores that login in the server's Docker config.
+- SSH uses the owner's own key and `known_hosts`, from their machine.
 - **Back up the Active Record encryption keys** separately from the database.
   Without them the TOTP secrets cannot be decrypted and every fallback user
   needs a new invitation. Rotating `SECRET_KEY_BASE` signs everyone out.

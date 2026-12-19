@@ -1,57 +1,148 @@
 # Deployment
 
-This guide goes from an empty GitHub repository to a running production site
-with its first admin account. It matches `.github/workflows/deploy.yml`,
-`config/deploy.yml`, `.kamal/secrets` and the scripts in `script/github/`.
+This guide goes from a fresh clone to a running production site with its
+first admin account, on a server that may already run other Kamal apps. It
+matches `.github/workflows/publish-image.yml`, `config/deploy.yml`,
+`.kamal/secrets`, `config/deploy.env.example`, `bin/deploy` and `bin/backup`.
 
-## How a deploy works
+## How a release works
 
-1. A PR is merged into `main` (see [Repository protection](#2-protect-main)).
-2. The **Deploy** workflow runs the whole CI workflow (`ci.yml`) first.
-3. If every CI job passes **and** the repository variable `DEPLOY_ENABLED` is
-   `true`, the `deploy` job starts in the `production` environment. Forks and
-   fresh clones skip it, so they never try to deploy.
-4. The job checks that every required variable and secret is set, builds the
-   image natively on GitHub's arm64 runner, and pushes it to GHCR as
-   `ghcr.io/<owner>/icon-tracker:<commit sha>` and `:latest`.
-5. It loads the SSH deploy key, checks the server's host key, and runs
-   `bin/kamal deploy --skip-push --version <commit sha>`. Kamal pulls the
-   image on the server, makes sure kamal-proxy is running, starts the new
-   container and switches traffic once `/up` answers.
-6. On start the container runs `bin/rails db:prepare`
+1. A PR is merged into `main` (see [Protect `main`](#protect-main)).
+2. The **Publish image** workflow runs the whole CI workflow (`ci.yml`) first.
+3. If every CI job passes, it builds the image natively on GitHub's arm64
+   runner and pushes it to the GitHub Container Registry (GHCR) as
+   `ghcr.io/<owner>/icon-tracker:<commit sha>` and `:latest`, using only the
+   job's own `GITHUB_TOKEN`.
+4. **You deploy it from your own machine** with `bin/deploy`. It loads your
+   private deploy settings, takes the commit at `origin/main` and runs
+   `bin/kamal deploy --skip-push --version <sha>`. Kamal SSHes into the
+   server, logs in to GHCR there, pulls that image, makes sure kamal-proxy is
+   running, starts the new container and switches traffic once `/up`
+   answers.
+5. On start the container runs `bin/rails db:prepare`
    (`bin/docker-entrypoint`), which creates or migrates the four SQLite
    databases. Solid Queue runs inside Puma.
 
-Only one deploy runs at a time (`concurrency: deploy-production`).
+Merging to `main` publishes a release candidate; nothing reaches production
+until you run `bin/deploy`.
 
 Production reads everything from environment variables. There is no
 `config/master.key` and no `credentials.yml.enc`.
 
+### `--skip-push` needs no Docker on your machine
+
+In Kamal 2.12, `kamal deploy --skip-push` replaces the "build and push" step
+with `kamal build pull` only. That step logs in to the registry **on the
+server** (`docker login` over SSH) and pulls the image there; it does not
+check for Docker locally, does not log in to the registry locally and does
+not build anything. Before starting the image, Kamal checks that it carries
+the label `service=icon-tracker`, which the publish workflow adds.
+
+## Why GitHub has no access to the server
+
+GitHub builds and publishes the image and nothing else. It holds no SSH key,
+no server address and no app secrets, and it cannot deploy.
+
+The production server is shared: it also runs a church website and other
+apps. A deploy key for Kamal is effectively root on that server (Kamal needs
+to run Docker). If such a key lived in GitHub, then a compromised
+third-party action, a malicious dependency update that reaches a workflow, or
+a mistake in a workflow could use it to reach every app and every database
+on the server, not just this one. Keeping deploys on the owner's machine
+means the worst a compromised pipeline can do is publish a bad image, which
+nobody runs until the owner deploys it.
+
+The cost is that deploys are a manual step. They take one command.
+
 ## What you need
 
-- An arm64 Linux server you can SSH into. It needs Docker. If it already runs
-  other Kamal apps, it already has Docker and kamal-proxy and this app will
-  share that proxy. For a brand-new server, run `bin/kamal setup` once from
-  your own machine (with the environment from
-  [Kamal from your machine](#kamal-from-your-machine)) to install Docker and
-  start the proxy.
+- An arm64 Linux server you can SSH into as a user that can run Docker
+  (`root` by default). If it already runs other Kamal apps, it already has
+  Docker and kamal-proxy and this app will share that proxy.
+- On your machine: Ruby (see `.ruby-version`) with `bundle install` done, git,
+  ssh, and `sqlite3` (for backups). **No Docker needed.**
 - A domain name for the app (`APP_HOST`), with DNS you control.
 - An SMTP provider (a free tier is enough: the app only sends invitation
-  emails) and a From address on a domain whose DNS you control.
+  emails) and a From address on a domain you can verify with it.
+- A GitHub personal access token (classic) with **only** the
+  `read:packages` scope, for pulling the image.
 - Optionally, a Cloudflare Turnstile site for the testimony form.
-- The GitHub CLI (`gh`), signed in as a repository admin, and a local
-  checkout where `bin/rails` works (to generate secrets).
 
-## 1. Repository settings
+### Shared servers: keep Kamal versions in step
 
-In the repository's **Settings**:
+All Kamal apps on a server share one kamal-proxy container. Use the same
+Kamal version (`Gemfile.lock`) in every app that deploys to it. If one app
+upgrades Kamal and the new version needs a newer proxy
+(`kamal proxy reboot`), that restarts the proxy for every app; plan it for
+all of them together.
 
-- **Actions > General**: allow GitHub Actions to run. Workflow permissions can
-  stay read-only; each workflow sets its own permissions.
-- **Code security**: `protect-main.sh` (next step) turns on what is needed.
-- **Environments**: see [step 3](#3-the-production-environment).
+## Deploy settings (`deploy.env`)
 
-## 2. Protect `main`
+`bin/deploy` and `bin/backup` read your settings and secrets from
+`~/.config/icon-tracker/deploy.env` (or the path in `ICON_TRACKER_DEPLOY_ENV`).
+This file never goes into the repository, the image or GitHub.
+
+```sh
+install -d -m 700 ~/.config/icon-tracker
+install -m 600 config/deploy.env.example ~/.config/icon-tracker/deploy.env
+$EDITOR ~/.config/icon-tracker/deploy.env
+```
+
+`bin/deploy` refuses to run if the file is missing, belongs to someone else,
+or is readable by group or others (it must be `chmod 600`). It lists every
+missing required setting at once, without printing any values.
+
+The file is sourced by bash: `KEY=value`, no spaces around `=`, and quote
+values with spaces (`MAIL_FROM="Icon Tracker <noreply@example.org>"`).
+
+**Keep a copy of the secrets in a password manager too**, above all the three
+Active Record encryption values. They encrypt the TOTP secrets. They are not
+in the server's backups. If they are lost or changed after data exists,
+those secrets cannot be decrypted and every password + TOTP user needs a new
+invitation. Changing `SECRET_KEY_BASE` signs everyone out.
+
+### Required
+
+| Setting | Value |
+|---------|-------|
+| `DEPLOY_HOST` | IP address or hostname that Kamal SSHes into. |
+| `APP_HOST` | The public domain, e.g. `icons.example.org`. kamal-proxy gets a TLS certificate for it; it is also the passkey relying party ID and the host in email links. |
+| `KAMAL_REGISTRY_USERNAME` | GitHub account or organization that owns the image (`ghcr.io/<this, lowercased>/icon-tracker`). |
+| `KAMAL_REGISTRY_PASSWORD` | Classic PAT with only `read:packages`. See [Publishing images](#publishing-images). |
+| `SECRET_KEY_BASE` | `bin/rails secret` |
+| `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY` | `bin/rails db:encryption:init` prints all three values |
+| `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY` | as above |
+| `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT` | as above |
+| `MAIL_FROM` | From address, e.g. `"Icon Tracker <noreply@example.org>"`. |
+| `SMTP_ADDRESS` | SMTP server hostname. |
+| `SMTP_PORT` | SMTP port, usually `587` (STARTTLS is used when offered). |
+| `SMTP_USERNAME` | From your mail provider. |
+| `SMTP_PASSWORD` | From your mail provider (password or API key). |
+
+With Resend, for example: `SMTP_ADDRESS=smtp.resend.com`, `SMTP_PORT=587`,
+`SMTP_USERNAME=resend`, and `SMTP_PASSWORD` set to a Resend API key.
+
+### Optional
+
+| Setting | Value |
+|---------|-------|
+| `DEPLOY_SSH_USER` | SSH user on the server. Default `root`. A non-root user must be able to run Docker. |
+| `APP_HOST_ALIASES` | Extra hostnames, comma-separated, e.g. `www.icons.example.org`. kamal-proxy gets certificates for them too, and the app redirects them to `APP_HOST`. Each needs a DNS record. |
+| `SITE_NAME` | Display name of the site. Default `Icon Tracker`. |
+| `TIME_ZONE` | The site's time zone: a Rails time zone name (`bin/rails time:zones`) or IANA name, e.g. `"Eastern Time (US & Canada)"`. Default UTC. Choose the zone where most host parishes are: priests type "publish details at" times in it, and visit times are shown in it. |
+| `CONTAINER_MEMORY` | Memory limit of the app container. Default `768m`. See [Resources on a shared server](#resources-on-a-shared-server). |
+| `SOURCE_CODE_URL` | The footer's "Source code" link. Default: `bin/deploy` uses the GitHub URL of your checkout's `origin` remote. If you run a modified copy, the AGPL requires you to offer its source to your users, so keep this pointing at your modified code. |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile. It is on only when both are set. |
+| `GEOCODER_USER_AGENT` | User-Agent sent to the geocoding services (OpenStreetMap Nominatim, US Census Geocoder). Default: `IconTracker/1.0 (+https://<APP_HOST>)`. Never put a personal email here. |
+| `GEOCODING_DISABLED` | `true` forces automatic geocoding off server-wide, overriding the admin switch. For emergencies prefer the switch at `/admin/settings`, which needs no redeploy. |
+| `ICON_TRACKER_BACKUP_DIR`, `KEEP` | Where `bin/backup` writes (default `~/icon-tracker-backups`) and how many backups it keeps (default 14). |
+
+To add a new setting to the app: read it from `ENV`, add it to
+`config/deploy.yml` (and `.kamal/secrets` if it is secret),
+`config/deploy.env.example`, this table, and the required list in
+`bin/deploy` if it is required.
+
+## Protect `main`
 
 ```sh
 script/github/protect-main.sh             # uses the current repository
@@ -78,169 +169,104 @@ The script also sets: squash merge only, delete branches after merge, the
 "update branch" button, Dependabot vulnerability alerts and security updates,
 secret scanning with push protection, and private vulnerability reporting.
 
-If you rename a CI job in `.github/workflows/ci.yml`, update
-`REQUIRED_CHECKS` in the script and run it again.
+CI also has a `docker_build` job that builds the production image and boots
+it with throwaway settings, checking `/up` and the home page. It is not a
+required check yet. Once it has been green for a while, add it to
+`REQUIRED_CHECKS` in `script/github/protect-main.sh` and run the script
+again. If you rename a CI job, update `REQUIRED_CHECKS` the same way.
 
-## 3. The `production` environment
+In **Settings > Actions > General**, allow GitHub Actions to run. Workflow
+permissions can stay read-only; each workflow sets its own. The repository
+needs no Actions secrets or variables.
 
-The deploy job runs in an environment named `production`. Create it under
-**Settings > Environments > New environment**, then:
+## Publishing images
 
-- Add yourself under **Required reviewers** if you want to approve each
-  deploy. The deploy job then waits for your approval after CI passes.
-- Optionally limit **Deployment branches** to `main`.
-- Optionally store the secrets below as environment secrets instead of
-  repository secrets (add `--env production` to `gh secret set`). They are then
-  released only to the approved deploy job.
+Every push to `main` (and a manual run of **Actions > Publish image > Run
+workflow** on `main`) publishes `ghcr.io/<owner>/icon-tracker:<sha>` and
+`:latest`. Runs are queued, never run in parallel, so an older commit cannot
+overwrite `:latest` after a newer one. The image carries the labels
+`service=icon-tracker`, `org.opencontainers.image.source` (which links the
+package to the repository), `org.opencontainers.image.revision` and
+`org.opencontainers.image.licenses=AGPL-3.0-or-later`.
 
-## 4. Variables and secrets
+**The server needs a token to pull, whatever the package's visibility.** Kamal
+always runs `docker login ghcr.io` on the server with
+`KAMAL_REGISTRY_USERNAME` and `KAMAL_REGISTRY_PASSWORD`, and Docker saves
+that login in the server's Docker config. So:
 
-`script/github/setup-deploy-env.sh` prints every `gh` command with
-placeholders (dry run), or prompts for each value and sets it:
+- Create a classic PAT at **GitHub > Settings > Developer settings >
+  Personal access tokens (classic)** with **only** `read:packages`, and put
+  it in `deploy.env` as `KAMAL_REGISTRY_PASSWORD`. Never give the server a
+  token that can write.
+- After the first publish, choose the package's visibility under your
+  profile's **Packages > icon-tracker > Package settings**. **Public** suits
+  an open-source app (anyone can pull the same code that is on GitHub).
+  **Private** works too; the PAT above can read it.
 
-```sh
-script/github/setup-deploy-env.sh                     # print the commands
-script/github/setup-deploy-env.sh --apply OWNER/REPO  # prompt and set
-```
+Deploy only after the workflow for that commit is green. If `bin/deploy` stops
+at the pull with "manifest unknown", the image for that commit is not
+published yet. Kamal fails there before touching the running app.
 
-With `--apply`, secrets are read without echo and passed to `gh` on stdin, so
-they stay out of shell history. Leave a prompt empty to keep the current
-value.
+## DNS
 
-### Repository variables (not secret)
+Create `A` records (and `AAAA` if the server has IPv6) for `APP_HOST` and
+for every name in `APP_HOST_ALIASES` (for example the apex and `www`),
+pointing at the server. Ports 80 and 443 must be reachable.
 
-| Variable | Required | Value |
-|----------|----------|-------|
-| `DEPLOY_ENABLED` | yes | `true` turns deploys on. Anything else skips the deploy job. |
-| `DEPLOY_HOST` | yes | IP address or hostname that Kamal SSHes into. |
-| `DEPLOY_SSH_USER` | no | SSH user on the server. Default `root`. A non-root user must be able to run Docker. |
-| `APP_HOST` | yes | The public domain, e.g. `icons.example.org`. kamal-proxy gets a TLS certificate for it; it is also the passkey relying party ID and the host in email links. |
-| `MAIL_FROM` | yes | From address, e.g. `Icon Tracker <noreply@example.org>`. |
-| `SMTP_ADDRESS` | yes | SMTP server hostname. |
-| `SMTP_PORT` | yes | SMTP port, usually `587` (STARTTLS is used when offered). |
-| `TURNSTILE_SITE_KEY` | no | Cloudflare Turnstile site key. Leave unset to disable Turnstile. |
-| `GEOCODER_USER_AGENT` | no | User-Agent sent to the geocoding services (OpenStreetMap Nominatim, US Census Geocoder). Default: `IconTracker/1.0 (+https://<APP_HOST>)`. Set it to identify a fork differently, e.g. `MyIconSite/1.0 (+https://icons.example.org)`. Never put a personal email here. |
-| `GEOCODING_DISABLED` | no | `true` forces automatic geocoding off server-wide, overriding the admin switch. For emergencies prefer the switch at `/admin/settings`, which needs no redeploy. |
-
-The image owner (`KAMAL_REGISTRY_USERNAME`) is not a variable: the workflow
-takes the repository owner, lowercased.
-
-### Repository secrets
-
-| Secret | Required | How to get it |
-|--------|----------|---------------|
-| `SECRET_KEY_BASE` | yes | `bin/rails secret` |
-| `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY` | yes | `bin/rails db:encryption:init` prints all three values |
-| `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY` | yes | as above |
-| `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT` | yes | as above |
-| `SMTP_USERNAME` | yes | From your mail provider |
-| `SMTP_PASSWORD` | yes | From your mail provider (password or API key) |
-| `DEPLOY_SSH_KEY` | yes | Private key of the deploy key pair, see [step 5](#5-ssh-deploy-key-and-known_hosts) |
-| `DEPLOY_SSH_KNOWN_HOSTS` | yes | `known_hosts` line(s) for `DEPLOY_HOST`, see step 5 |
-| `TURNSTILE_SECRET_KEY` | no | From the Cloudflare dashboard. Turnstile is on only when both Turnstile values are set. |
-| `KAMAL_REGISTRY_PASSWORD` | no | A classic PAT with `read:packages`, only if the GHCR package stays private, see [step 6](#6-ghcr-image-visibility) |
-
-Generated values can be piped straight in, for example:
-
-```sh
-bin/rails secret | gh secret set SECRET_KEY_BASE --repo OWNER/REPO
-```
-
-**Keep a copy of the three Active Record encryption values somewhere safe**
-(a password manager). They encrypt the TOTP secrets. If they are lost or
-changed after data exists, those secrets cannot be decrypted and every
-password + TOTP user needs a new invitation. Changing `SECRET_KEY_BASE` signs
-everyone out.
-
-## 5. SSH deploy key and known_hosts
-
-Use a dedicated key pair for deploys, not your personal key:
-
-```sh
-ssh-keygen -t ed25519 -N '' -C icon-tracker-deploy -f ./icon-tracker-deploy
-ssh-copy-id -i ./icon-tracker-deploy.pub <user>@<DEPLOY_HOST>
-gh secret set DEPLOY_SSH_KEY --repo OWNER/REPO < ./icon-tracker-deploy
-rm ./icon-tracker-deploy
-```
-
-The deploy job uses strict host key checking, so it needs the server's host
-key in advance:
-
-```sh
-ssh-keyscan -t ed25519 <DEPLOY_HOST> > ./known_hosts.deploy
-ssh-keygen -lf ./known_hosts.deploy
-```
-
-Compare the fingerprint with the one the server reports itself (run
-`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the server). The host in
-the `known_hosts` line must be exactly the `DEPLOY_HOST` value (an IP address
-if `DEPLOY_HOST` is an IP). Then:
-
-```sh
-gh secret set DEPLOY_SSH_KNOWN_HOSTS --repo OWNER/REPO < ./known_hosts.deploy
-```
-
-The job tests the connection (`ssh -o BatchMode=yes <user>@<host> true`)
-before deploying, so a wrong key or host entry fails early with a clear
-error.
-
-## 6. GHCR image visibility
-
-The deploy job pushes the image with its own `GITHUB_TOKEN`, and by default
-also gives that token to Kamal so the server can pull during the deploy. That
-token expires when the job ends, so the server cannot pull with it later (for
-example a `bin/kamal rollback` or `bin/kamal app boot` run from your machine
-to an image the server no longer has). Choose one:
-
-- **Make the package public** (simplest for an open-source app): after the
-  first deploy has pushed the image, go to your profile or organization,
-  **Packages > icon-tracker > Package settings > Change visibility**.
-- **Keep it private** and set the `KAMAL_REGISTRY_PASSWORD` secret to a
-  classic PAT with `read:packages`. The workflow then uses it instead of
-  `GITHUB_TOKEN`, and it stays valid on the server.
-
-The image carries an `org.opencontainers.image.source` label, which links the
-package to the repository.
-
-## 7. DNS for `APP_HOST`
-
-Create an `A` record (and `AAAA` if the server has IPv6) for `APP_HOST`
-pointing at the server. It must resolve, and ports 80 and 443 must be
-reachable, **before the first deploy**, because kamal-proxy obtains the
-Let's Encrypt certificate for `APP_HOST` itself. Production forces HTTPS and
-sends HSTS.
+kamal-proxy gets the Let's Encrypt certificates itself, for each host, when it
+is first asked for them, so the names must already point at the server when
+the site goes live. Set the records shortly before the first deploy (a low
+TTL helps if you move them later). Production forces HTTPS and sends HSTS.
 
 `APP_HOST` is fixed once users exist: passkeys are bound to it (it is the
 WebAuthn relying party ID), so moving to another domain means everyone must
-register new passkeys.
+register new passkeys. Aliases can change freely.
 
-## 8. Email DNS (SPF and DKIM)
+## Email
 
-Invitations are the only email the app sends, but they must arrive. On the
-domain of `MAIL_FROM`, add the records your SMTP provider gives you:
+Invitations are the only email the app sends, but they must arrive.
 
-- **SPF**: a `TXT` record such as `v=spf1 include:<provider's domain> ~all`.
-  If the domain already has an SPF record, add the provider's `include:` to it
-  rather than creating a second record.
-- **DKIM**: the `TXT` or `CNAME` record(s) for the provider's signing key.
-- **DMARC** (recommended): a `TXT` record at `_dmarc.<domain>`, for example
-  `v=DMARC1; p=none; rua=mailto:<you>` to start with.
+1. Add and verify the `MAIL_FROM` domain with your SMTP provider (with
+   Resend: **Domains > Add domain**).
+2. Add the DNS records the provider gives you on that domain:
+   - **SPF**: a `TXT` record such as `v=spf1 include:<provider's domain> ~all`
+     (some providers put it on a subdomain used as the bounce address). If
+     the domain already has an SPF record, add the provider's `include:` to it
+     rather than creating a second record.
+   - **DKIM**: the `TXT` or `CNAME` record(s) for the provider's signing key.
+   - **DMARC** (recommended): a `TXT` record at `_dmarc.<domain>`, for example
+     `v=DMARC1; p=none; rua=mailto:<you>` to start with.
+3. Wait until the provider shows the domain as verified.
 
-Then send a test invitation (step 10 does this) and check that it arrives and
-passes SPF and DKIM.
+Then send a test invitation ([Create the first admin](#create-the-first-admin)
+does this) and check that it arrives and passes SPF and DKIM.
 
-## 9. First deploy
+## First deploy
 
-1. Set `DEPLOY_ENABLED` to `true`.
-2. Merge a PR into `main`, or run the **Deploy** workflow by hand
-   (**Actions > Deploy > Run workflow**, on `main`).
-3. Approve the `production` deployment if you added a required reviewer.
-4. Watch the job. When it finishes, `https://APP_HOST/up` should answer, and
-   the home page should say that no icons have been published yet.
+On a server that already runs kamal-proxy for other apps, the first deploy is
+the same as every other:
+
+```sh
+bin/deploy
+```
+
+Use `bin/deploy`, not `bin/deploy setup`. In Kamal 2.12, `kamal setup` is
+`kamal server bootstrap` (install Docker if it is missing) followed by the
+same deploy; `kamal deploy` already creates the `kamal` Docker network if
+needed and starts kamal-proxy only if it is not running (`docker start` of the
+existing proxy, which is already running here). Neither restarts the shared
+proxy. Only a brand-new server without Docker needs `bin/deploy setup
+--skip-push --version <sha>` once.
+
+When it finishes:
+
+1. `https://APP_HOST/up` should answer, and the home page should say that no
+   icons have been published yet.
+2. Run the smoke check (see [After every deploy](#after-every-deploy)).
 
 The database starts empty. `db/seeds.rb` does nothing outside development.
 
-## 10. Create the first admin
+## Create the first admin
 
 There is no sign-up page, no admin bootstrap task and no seed for production:
 the only way to create the first account is the Rails console. Every
@@ -248,8 +274,8 @@ invitation needs an inviter (`invited_by` is required), so the first admin is
 created directly and then invites themselves. Accepting that invitation signs
 them in and takes them to passkey setup.
 
-Open a console on the server (see [Kamal aliases](#kamal-from-your-machine)
-or [without Kamal](#without-kamal)) and run, with your own name and address:
+Open a console on the server with `bin/deploy console` (or
+[without Kamal](#without-kamal)) and run, with your own name and address:
 
 ```ruby
 admin = User.create!(email_address: "you@example.org", name: "Your Name", role: "admin")
@@ -276,36 +302,38 @@ digest). If you lose the link, create another invitation the same way. The
 account changes made in the console have no acting user, so the audit trail
 shows them as "System".
 
-## Kamal from your machine
+## After every deploy
 
-The deploy workflow is the normal path, but you can run Kamal yourself, for
-example for the console. `config/deploy.yml` needs these in your environment:
+Run the smoke check against production:
 
 ```sh
-export KAMAL_REGISTRY_USERNAME=<github owner, lowercase>
-export DEPLOY_HOST=... APP_HOST=... MAIL_FROM=... SMTP_ADDRESS=... SMTP_PORT=...
-export DEPLOY_SSH_USER=...   # if not root
+script/smoke-check https://<APP_HOST> <icon-slug> --production
 ```
 
-You also need SSH access to the server with your own key. Commands that start
-containers or log in to the registry (`deploy`, `setup`, `app boot`) also
-need the secrets listed in `.kamal/secrets` exported.
+See [smoke-check.md](smoke-check.md) for what it checks.
 
-The aliases in `config/deploy.yml`:
+## Everyday commands
+
+`bin/deploy` with arguments runs any Kamal command with your settings loaded:
 
 | Command | What it does |
 |---------|--------------|
-| `bin/kamal console` | `bin/rails console` in the running container |
-| `bin/kamal shell` | `bash` in the running container |
-| `bin/kamal logs` | Follow the app logs |
-| `bin/kamal dbc` | `bin/rails dbconsole` (the SQLite shell) in the running container |
+| `bin/deploy` | Deploy the image for `origin/main` |
+| `bin/deploy console` | `bin/rails console` in the running container |
+| `bin/deploy shell` | `bash` in the running container |
+| `bin/deploy logs` | Follow the app logs |
+| `bin/deploy dbc` | `bin/rails dbconsole` (the SQLite shell) in the running container |
+| `bin/deploy app details` | Container status |
+| `bin/deploy app version` | The version (commit sha) that is running |
+| `bin/deploy rollback <sha>` | See [Rollback](#rollback) |
 
-Other useful commands: `bin/kamal app details`, `bin/kamal rollback <sha>`
-(a previous image still on the server), `bin/kamal app version`.
+`bin/deploy` warns if your checkout is not at `origin/main`: Kamal reads
+`config/deploy.yml` and `.kamal/secrets` from your checkout, so deploy from an
+up-to-date `main`. To deploy a specific published commit:
+`bin/deploy deploy --skip-push --version <sha>`.
 
-`bin/kamal deploy` from your own machine builds an arm64 image (emulated with
-QEMU on an amd64 machine unless you configure a remote builder) and pushes it
-to GHCR, so it needs `KAMAL_REGISTRY_PASSWORD` with `write:packages`.
+Don't run plain `bin/kamal deploy`: without `--skip-push` it would try to
+build the image locally.
 
 ### Without Kamal
 
@@ -316,56 +344,145 @@ docker ps --filter label=service=icon-tracker --filter label=role=web
 docker exec -it <container id> bin/rails console
 ```
 
+## Rollback
+
+Kamal keeps the last few stopped containers on the server. To switch back to
+one of them (no pull needed):
+
+```sh
+bin/deploy app containers          # list the versions still on the server
+bin/deploy rollback <sha>
+```
+
+If that version's container is gone, deploy its image again from GHCR:
+`bin/deploy deploy --skip-push --version <sha>`.
+
+A rollback does not undo database migrations. Migrations that only add
+tables or columns are harmless to an older version; for anything else, check
+the migration before rolling back, or restore a backup.
+
 ## Backups
 
 All persistent data lives in the Docker volume **`icon_tracker_storage`**,
 mounted at `/rails/storage`:
 
 - `production.sqlite3`: the main database (users, icons, parishes, visits,
-  testimonies, invitations, audit trail). This is what matters most.
+  testimonies, invitations, audit trail). This is what matters.
 - `production_queue.sqlite3`, `production_cache.sqlite3`,
-  `production_cable.sqlite3`: jobs, cache and cable. Losing these loses
-  pending emails and rate-limit counters, nothing more.
+  `production_cable.sqlite3`: jobs, cache and cable. They are disposable:
+  losing them loses pending emails and rate-limit counters, nothing more, and
+  the app recreates them empty.
 - Active Storage files (icon images), in subdirectories of the same volume.
 
 The Active Record encryption keys and `SECRET_KEY_BASE` are **not** in the
-volume. Keep them in a password manager as well as in GitHub secrets.
+volume. They are in your `deploy.env`; keep them in a password manager too.
 
-Back the volume up off the server. These are recommendations; nothing is
-configured in this repository:
+### Taking a backup
 
-- **The server's existing backups**, if they cover Docker volumes. Do not
-  copy a live SQLite file directly, as the copy can be inconsistent. Take a
-  consistent snapshot first and back up the snapshot. The image includes the
-  `sqlite3` CLI:
+```sh
+bin/backup              # take one
+bin/backup --dry-run    # show the commands it would run
+```
 
-  ```sh
-  docker exec <container id> sqlite3 /rails/storage/production.sqlite3 \
-    ".backup '/rails/storage/production-backup.sqlite3'"
-  docker volume inspect icon_tracker_storage --format '{{ .Mountpoint }}'
-  ```
+Over SSH, `bin/backup` finds the running container, takes a consistent
+snapshot of `production.sqlite3` inside it with `sqlite3 .backup` (safe while
+the app is writing; never copy the live file), streams it to your machine,
+deletes the snapshot from the server, and streams a `tar.gz` of the Active
+Storage files. It then checks the copy (`PRAGMA integrity_check` must say
+`ok`, and `gzip -t`), and keeps the newest `KEEP` backups (default 14). A
+failed run keeps nothing. Each backup is a folder
+`~/icon-tracker-backups/<UTC timestamp>/` with `production.sqlite3`,
+`storage.tar.gz` and `image.txt` (the image that was running). Backups
+contain personal data and are written readable only by you.
 
-  Run it from cron before the server's backup, and copy the snapshot plus the
-  Active Storage directories.
-- **Litestream**, for continuous replication of `production.sqlite3` to
-  S3-compatible storage. It would run as a Kamal accessory or sidecar sharing
-  the volume. It is not set up here.
+Run it daily, for example from cron on a machine that is usually on:
 
-Test a restore at least once.
+```cron
+17 3 * * * cd /path/to/icon-tracker && bin/backup >> ~/icon-tracker-backups/backup.log 2>&1
+```
+
+This needs SSH to the server without a passphrase prompt (an agent, or a key
+kept for this purpose). Copy the backup folder somewhere else as well (another
+disk or an encrypted cloud backup).
+
+### Restoring
+
+Test this at least once, ideally on a scratch server.
+
+1. Note the running version and stop the app (the site is down until step 4):
+
+   ```sh
+   bin/deploy app version
+   bin/deploy app stop
+   ```
+
+2. Copy the backup to the server:
+
+   ```sh
+   scp -r ~/icon-tracker-backups/<timestamp> <user>@<DEPLOY_HOST>:/root/icon-tracker-restore
+   ```
+
+3. On the server, put the files into the volume. This uses the app image
+   itself, as root, so no other image is needed:
+
+   ```sh
+   image=$(cat /root/icon-tracker-restore/image.txt)
+   docker run --rm --user 0 --entrypoint bash \
+     -v icon_tracker_storage:/rails/storage \
+     -v /root/icon-tracker-restore:/restore:ro \
+     "$image" -c 'cd /rails/storage &&
+       rm -f production.sqlite3-wal production.sqlite3-shm &&
+       cp /restore/production.sqlite3 production.sqlite3 &&
+       tar -xzf /restore/storage.tar.gz &&
+       chown -R 1000:1000 /rails/storage'
+   rm -rf /root/icon-tracker-restore
+   ```
+
+4. Start the app again, with the version from step 1:
+
+   ```sh
+   bin/deploy app start --version <sha>
+   ```
+
+   On boot, `db:prepare` migrates the restored database if it is older than
+   the code.
+
+5. Sign in and check recent data, then run the smoke check.
+
+The restored data must be used with the same Active Record encryption keys as
+when it was backed up.
+
+## Resources on a shared server
+
+The app shares the server with other apps, so it is kept small:
+
+- One Puma process with 3 threads (`RAILS_MAX_THREADS: 3` in
+  `config/deploy.yml`); Solid Queue runs inside it. Do not set
+  `WEB_CONCURRENCY`: each extra worker is a full copy of the app in memory.
+- The container is limited to `CONTAINER_MEMORY` (default `768m`, through
+  Kamal's `servers.web.options.memory`). If it goes over, Docker kills it and
+  restarts it, rather than letting it push the other apps into swap. CI boots
+  the image under the same limit. Raise the limit if `docker stats` shows the
+  container near it in normal use.
+- jemalloc is enabled in the image to keep Ruby's memory use down.
+- Container logs are capped at 100 MB (`logging` in `config/deploy.yml`).
+
+Check usage on the server with `docker stats --no-stream`.
+
+## Uptime monitoring
+
+Point a free uptime monitor (for example UptimeRobot or Better Stack) at
+`https://APP_HOST/up` every few minutes, alerting you by email. `/up`
+answers 200 when the app has booted, and is not logged.
 
 ## Day to day
 
-- Every merged PR deploys automatically (after approval, if the `production`
-  environment requires it).
+- Merging a PR publishes an image; run `bin/deploy` when you want it live,
+  then the smoke check.
 - Dependabot opens grouped PRs every Monday. They go through the same CI and
   review as any other PR.
 - The Ruby base image is not updated by Dependabot. Bump `.ruby-version` and
   `ARG RUBY_VERSION` in the `Dockerfile` together.
-- The page footer links to the source code via `SOURCE_CODE_URL`. The deploy
-  workflow sets it to `https://github.com/<owner>/<repo>` of the repository
-  being deployed; set the optional `SOURCE_CODE_URL` repository variable to
-  override it. If you run a modified copy, the AGPL requires you to offer its
-  source to your users, so keep that link pointing at your modified code.
 - Parish addresses are geocoded in the background with OpenStreetMap
   Nominatim, plus the US Census Geocoder for US addresses. Both are free and
   need no API key. Geocoding is on whenever `APP_HOST` is set. Follow the

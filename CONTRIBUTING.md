@@ -72,6 +72,6 @@ Some visit details must never be exposed publicly. Unpublished or private visits
 
 ## Deployment
 
-The project is deployed with Kamal 2 from GitHub Actions. Forks can deploy their own copy by setting their own GitHub secrets and variables; see `script/github/setup-deploy-env.sh`.
+GitHub Actions only runs CI and publishes the production image to GHCR. The owner deploys it with Kamal 2 from their own machine (`bin/deploy`); GitHub has no access to the server and holds no deploy secrets. Forks deploy their own copy the same way; see [docs/deployment.md](docs/deployment.md).
 
-Never commit real hostnames, IP addresses, email addresses, or secrets. Keep them in GitHub secrets and variables or your local environment.
+Never commit real hostnames, IP addresses, email addresses, or secrets. Keep them in your private deploy settings file (`~/.config/icon-tracker/deploy.env`, see `config/deploy.env.example`), never in the repository or in GitHub.

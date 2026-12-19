@@ -169,12 +169,14 @@ mitigations: [docs/security.md](docs/security.md).
 
 Production runs as a Docker container deployed with Kamal 2 to an arm64 server
 behind kamal-proxy, which provides TLS through Let's Encrypt. A push to `main`
-runs CI and then, if the repository variable `DEPLOY_ENABLED` is `true`, builds
-the image on an arm64 GitHub runner, pushes it to GHCR and deploys it.
+runs CI and then builds the image on an arm64 GitHub runner and pushes it to
+GHCR. GitHub has no access to the server: the owner deploys the published
+image from their own machine with `bin/deploy`, and backs up with
+`bin/backup`.
 Production reads every setting and secret from the environment. There is no
 `config/master.key` and no `credentials.yml.enc`.
 
-The full setup, from repository settings to the first admin account, is in
+The full setup, from deploy settings to the first admin account, is in
 [docs/deployment.md](docs/deployment.md).
 
 ## Contributing and security
@@ -193,8 +195,8 @@ In short: you may use, study, change and share it. If you run a **modified**
 copy as a service that other people use over a network, the AGPL requires you
 to offer those users the complete corresponding source code of your modified
 version, under the same license. The page footer shows a "Source code" link
-when the `SOURCE_CODE_URL` environment variable is set. The deploy workflow
-sets it to the repository being deployed (override it with the
-`SOURCE_CODE_URL` repository variable), so a fork deployed from its own
-GitHub Actions links to its own source. This summary is not legal advice; the
+when the `SOURCE_CODE_URL` environment variable is set. `bin/deploy` sets it
+to the GitHub repository of the checkout you deploy from (override it with
+`SOURCE_CODE_URL` in your deploy settings), so a fork deployed from its own
+checkout links to its own source. This summary is not legal advice; the
 license text is what counts.
