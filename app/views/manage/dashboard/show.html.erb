@@ -1,32 +1,33 @@
-<% content_for :title, "Manage" %>
+<% content_for :title, t(".page_title") %>
 
 <%= render "manage/shared/nav" %>
 
 <header class="page-header">
   <div>
-    <p class="eyebrow">Management</p>
-    <h1>Dashboard</h1>
-    <p class="muted">Signed in as <%= Current.user.display_name %> (<%= Current.user.role %>)</p>
+    <p class="eyebrow"><%= t(".eyebrow") %></p>
+    <h1><%= t(".title") %></h1>
+    <p class="muted"><%= t(".signed_in_as", name: Current.user.display_name, role: t(".roles.#{Current.user.role}")) %></p>
   </div>
 </header>
 
+<% icons_heading = Current.user.admin? ? t(".icons") : t(".icons_in_your_care") %>
 <div class="stats">
   <div class="stat card">
     <strong><%= @upcoming_visits.size %></strong>
-    <%= link_to "Upcoming visits", manage_visits_path %>
+    <%= link_to t(".upcoming_visits"), manage_visits_path %>
   </div>
   <div class="stat card">
     <strong><%= @pending_testimonies_count %></strong>
-    <%= link_to "Testimonies awaiting review", manage_testimonies_path(status: "pending") %>
+    <%= link_to t(".testimonies_awaiting_review"), manage_testimonies_path(status: "pending") %>
   </div>
   <% if Current.user.privileged? %>
     <div class="stat card">
       <strong><%= @icons.size %></strong>
-      <%= link_to(Current.user.admin? ? "Icons" : "Icons in your care", manage_icons_path) %>
+      <%= link_to icons_heading, manage_icons_path %>
     </div>
     <div class="stat card">
       <strong><%= @all_parishes_count %></strong>
-      <%= link_to "Parishes", manage_parishes_path %>
+      <%= link_to t(".parishes"), manage_parishes_path %>
     </div>
   <% end %>
 </div>
@@ -34,21 +35,21 @@
 <div class="grid">
   <% if Current.user.privileged? %>
     <section class="card" aria-labelledby="dashboard-icons">
-      <h2 id="dashboard-icons"><%= Current.user.admin? ? "Icons" : "Icons in your care" %></h2>
+      <h2 id="dashboard-icons"><%= icons_heading %></h2>
       <% if @icons.any? %>
         <ul>
           <% @icons.each do |icon| %>
-            <li><%= link_to icon.name, edit_manage_icon_path(icon) %> <%= published_badge(icon) %></li>
+            <li><%= link_to icon.translated(:name), edit_manage_icon_path(icon) %> <%= published_badge(icon) %></li>
           <% end %>
         </ul>
       <% else %>
-        <p class="muted">No icons yet.</p>
+        <p class="muted"><%= t(".no_icons") %></p>
       <% end %>
     </section>
   <% end %>
 
   <section class="card" aria-labelledby="dashboard-parishes">
-    <h2 id="dashboard-parishes">Your parishes</h2>
+    <h2 id="dashboard-parishes"><%= t(".your_parishes") %></h2>
     <% if @parishes.any? %>
       <ul>
         <% @parishes.each do |parish| %>
@@ -63,51 +64,51 @@
         <% end %>
       </ul>
     <% else %>
-      <p class="muted">You are not a member of any parish.</p>
+      <p class="muted"><%= t(".no_parishes") %></p>
     <% end %>
     <% if Current.user.privileged? %>
-      <p><%= link_to "All parishes (#{@all_parishes_count})", manage_parishes_path %></p>
+      <p><%= link_to t(".all_parishes", count: @all_parishes_count), manage_parishes_path %></p>
     <% end %>
   </section>
 </div>
 
 <section class="section" aria-labelledby="dashboard-visits">
-  <h2 id="dashboard-visits" class="section-title">Upcoming visits</h2>
+  <h2 id="dashboard-visits" class="section-title"><%= t(".upcoming_visits") %></h2>
   <% if @upcoming_visits.any? %>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th scope="col">Dates</th>
-            <th scope="col">Icon</th>
-            <th scope="col">Parish</th>
-            <th scope="col">Status</th>
-            <th scope="col"><span class="visually-hidden">Actions</span></th>
+            <th scope="col"><%= t(".dates") %></th>
+            <th scope="col"><%= t(".icon") %></th>
+            <th scope="col"><%= t(".parish") %></th>
+            <th scope="col"><%= t(".status") %></th>
+            <th scope="col"><span class="visually-hidden"><%= t(".actions") %></span></th>
           </tr>
         </thead>
         <tbody>
           <% @upcoming_visits.each do |visit| %>
             <tr>
               <td><%= visit.date_range_label %></td>
-              <td><%= visit.icon.name %></td>
+              <td><%= visit.icon.translated(:name) %></td>
               <td><%= visit.parish.name %><br><span class="muted"><%= visit.parish.location_label %></span></td>
               <td><%= status_badge(visit.status) %></td>
-              <td class="actions"><%= link_to "Edit", edit_manage_visit_path(visit), class: "button button--secondary button--small" %></td>
+              <td class="actions"><%= link_to t(".edit"), edit_manage_visit_path(visit), class: "button button--secondary button--small" %></td>
             </tr>
           <% end %>
         </tbody>
       </table>
     </div>
   <% else %>
-    <p class="muted">No upcoming visits.</p>
+    <p class="muted"><%= t(".no_upcoming_visits") %></p>
   <% end %>
-  <p><%= link_to "All visits", manage_visits_path %></p>
+  <p><%= link_to t(".all_visits"), manage_visits_path %></p>
 </section>
 
 <section class="section" aria-labelledby="dashboard-testimonies">
-  <h2 id="dashboard-testimonies" class="section-title">Testimonies</h2>
+  <h2 id="dashboard-testimonies" class="section-title"><%= t(".testimonies") %></h2>
   <p>
-    <%= pluralize(@pending_testimonies_count, "testimony") %> awaiting review.
-    <%= link_to "Open the moderation queue", manage_testimonies_path(status: "pending") %>
+    <%= t(".awaiting_review", count: @pending_testimonies_count) %>
+    <%= link_to t(".open_moderation_queue"), manage_testimonies_path(status: "pending") %>
   </p>
 </section>

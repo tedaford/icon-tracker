@@ -240,10 +240,11 @@ class Manage::VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".versions tbody tr", 2
     assert_select ".versions td", text: "Fr. John"
     assert_select ".versions td", text: "Reader Nectarios"
-    assert_select ".versions li", text: /schedule.*New schedule/m
-    assert_select ".versions li", text: /details_public_at.*2027-01-05 18:30/m
-    assert_select ".versions li", text: /ends_on.*#{old_ends_on.iso8601}.*#{(old_ends_on + 1).iso8601}/m
-    assert_select ".versions li", text: /updated_at/, count: 0
+    assert_select ".versions li", text: /Service schedule.*New schedule/m
+    assert_select ".versions li", text: /Publish details at.*2027-01-05 18:30/m
+    assert_select ".versions li", text: /Ends on.*#{old_ends_on.iso8601}.*#{(old_ends_on + 1).iso8601}/m
+    assert_select ".versions li", text: /Updated at/, count: 0
+    assert_select ".versions li span[title=updated_at]", count: 0
   end
 
   test "a new visit keeps its details hidden unless a time is set" do

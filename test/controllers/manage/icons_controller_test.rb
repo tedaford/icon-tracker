@@ -192,9 +192,11 @@ class Manage::IconsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select ".versions tbody tr" do
       assert_select "td", text: "Reader Nectarios"
-      assert_select "td", text: "Update"
-      assert_select "li", text: /feast_days.*\(blank\).*October 1/m
+      assert_select "td", text: "Updated"
+      assert_select "li", text: /Feast days.*\(blank\).*October 1/m
+      assert_select "li span[title=feast_days]", text: "Feast days"
     end
-    assert_select ".versions li", text: /updated_at/, count: 0
+    assert_select ".versions li", text: /Updated at/, count: 0
+    assert_select ".versions li span[title=updated_at]", count: 0
   end
 end

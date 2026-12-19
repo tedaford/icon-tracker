@@ -187,10 +187,10 @@ module Parish::Geocoding
 
   def coordinates_come_in_pairs
     if latitude.present? != longitude.present?
-      errors.add(:base, "Enter both latitude and longitude for the parish, or neither")
+      errors.add(:base, :parish_coordinates_unpaired)
     end
     if city_latitude.present? != city_longitude.present?
-      errors.add(:base, "Enter both latitude and longitude for the city, or neither")
+      errors.add(:base, :city_coordinates_unpaired)
     end
   end
 end

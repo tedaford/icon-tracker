@@ -5,63 +5,63 @@
 
   <% if placement_editable %>
     <div class="field">
-      <%= form.label :icon_id, "Icon" %>
-      <%= form.collection_select :icon_id, @icons, :id, :name, { prompt: "Choose an icon" }, { required: true } %>
+      <%= form.label :icon_id %>
+      <%= form.collection_select :icon_id, @icons, :id, ->(icon) { icon.translated(:name) }, { prompt: t(".choose_icon") }, { required: true } %>
     </div>
 
     <div class="field">
-      <%= form.label :parish_id, "Host parish" %>
-      <%= form.collection_select :parish_id, @parishes, :id, :name, { prompt: "Choose a parish" },
+      <%= form.label :parish_id %>
+      <%= form.collection_select :parish_id, @parishes, :id, :name, { prompt: t(".choose_parish") },
             { required: true, aria: { describedby: "visit_parish_hint" } } %>
       <span class="hint" id="visit_parish_hint">
-        Missing a parish? <%= link_to "Add it first", new_manage_parish_path %>.
+        <%= t(".missing_parish_html", link: link_to(t(".add_parish_first"), new_manage_parish_path)) %>
       </span>
     </div>
   <% else %>
     <dl class="card">
-      <dt>Icon</dt>
-      <dd><%= visit.icon.name %></dd>
-      <dt>Host parish</dt>
+      <dt><%= Visit.human_attribute_name(:icon_id) %></dt>
+      <dd><%= visit.icon.translated(:name) %></dd>
+      <dt><%= Visit.human_attribute_name(:parish_id) %></dt>
       <dd><%= visit.parish.name %> <span class="muted">(<%= visit.parish.location_label %>)</span></dd>
     </dl>
-    <p class="hint">Only the icon's guardian or an administrator can move a visit to another icon or parish.</p>
+    <p class="hint"><%= t(".placement_locked") %></p>
   <% end %>
 
   <div class="field">
-    <%= form.label :starts_on, "First day" %>
+    <%= form.label :starts_on, t(".first_day") %>
     <%= form.date_field :starts_on, required: true %>
   </div>
 
   <div class="field">
-    <%= form.label :ends_on, "Last day" %>
+    <%= form.label :ends_on, t(".last_day") %>
     <%= form.date_field :ends_on, required: true %>
   </div>
 
   <div class="field">
     <%= form.label :status %>
-    <%= form.select :status, Visit::STATUSES.map { |status| [ status.humanize, status ] }, {},
+    <%= form.select :status, Visit::STATUSES.map { |status| [ t("statuses.#{status}"), status ] }, {},
           { aria: { describedby: "visit_status_hint" } } %>
-    <span class="hint" id="visit_status_hint">Cancelled visits are not listed publicly.</span>
+    <span class="hint" id="visit_status_hint"><%= t(".status_hint") %></span>
   </div>
 
   <div class="field">
-    <%= form.label :schedule, "Service schedule" %>
+    <%= form.label :schedule %>
     <%= form.text_area :schedule, rows: 6, aria: { describedby: "visit_schedule_hint" } %>
-    <span class="hint" id="visit_schedule_hint">Services and times during the visit. Plain text.</span>
+    <span class="hint" id="visit_schedule_hint"><%= t(".schedule_hint") %></span>
   </div>
 
   <div class="field">
     <%= form.label :notes %>
     <%= form.text_area :notes, rows: 4, aria: { describedby: "visit-notes-hint" } %>
-    <span class="hint" id="visit-notes-hint">Shown publicly together with the schedule once the details are public. Plain text.</span>
+    <span class="hint" id="visit-notes-hint"><%= t(".notes_hint") %></span>
   </div>
 
   <div class="field">
-    <%= form.label :details_public_at, "Publish details at" %>
+    <%= form.label :details_public_at %>
     <%= form.datetime_field :details_public_at, aria: { describedby: "visit_details_public_at_hint" } %>
     <span class="hint" id="visit_details_public_at_hint">
-      Until this time the public sees only the dates and city/region. Leave it blank to keep the details hidden.
-      Times are in <%= time_zone_label %>.
+      <%= t(".details_public_at_hint") %>
+      <%= t(".time_zone", zone: time_zone_label) %>
     </span>
   </div>
 
@@ -69,13 +69,13 @@
     <div class="field">
       <%= form.label :publish_details_now do %>
         <%= form.check_box :publish_details_now %>
-        Publish the details now
+        <%= t(".publish_details_now") %>
       <% end %>
     </div>
   <% end %>
 
   <div class="actions">
-    <%= form.submit %>
-    <%= link_to "Cancel", manage_visits_path, class: "button button--secondary" %>
+    <%= form.submit visit.persisted? ? t(".update") : t(".create") %>
+    <%= link_to t(".cancel"), manage_visits_path, class: "button button--secondary" %>
   </div>
 <% end %>
