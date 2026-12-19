@@ -553,3 +553,18 @@ details[open] > summary { margin-bottom: 0.5rem; }
   .site-header, .site-footer, .site-nav, form, .embed-snippet { display: none !important; }
   body { background: #fff; }
 }
+
+/* Language switcher (layouts/_language_switcher.html.erb) */
+.language-switcher ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 0;
+  font-size: 0.95rem;
+}
+.language-switcher li { max-width: none; }
+.language-switcher li + li::before { content: "·"; padding: 0 0.5rem; color: var(--ink-soft); }
+.language-switcher a { color: var(--ink-soft); }
+.language-switcher a:hover { color: var(--accent); }
+.language-switcher [aria-current] { color: var(--ink); font-weight: 600; }

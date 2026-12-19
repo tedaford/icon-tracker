@@ -9,17 +9,27 @@ module ApplicationHelper
     mapping.key(zone.tzinfo.name) || zone.name
   end
 
-  # The display name of this site (SITE_NAME, default "Icon Tracker").
-  def site_name = Rails.configuration.x.site_name
+  # The display name of this site in the interface language: SITE_NAME
+  # (default "Icon Tracker"), or SITE_NAME_RU in Russian when it is set.
+  def site_name(locale = I18n.locale) = ApplicationHelper.site_name(locale)
+
+  def self.site_name(locale = I18n.locale)
+    config = Rails.configuration.x
+    (locale.to_sym == :ru && config.site_name_ru) || config.site_name
+  end
 
   # "Icon Tracker is free software…", or "<site> runs Icon Tracker, free
   # software…" when the site has its own name.
   def software_notice
-    license = "free software under the GNU AGPL, version 3 or later."
     if site_name == SOFTWARE_NAME
-      "#{SOFTWARE_NAME} is #{license}"
+      t("layouts.software_notice.own", software: SOFTWARE_NAME)
     else
-      "#{site_name} runs #{SOFTWARE_NAME}, #{license}"
+      t("layouts.software_notice.named", site: site_name, software: SOFTWARE_NAME)
     end
   end
+
+  # A Stimulus Object value holding a controller's interface text, for
+  # example data-map-messages-value="<%= js_messages("map") %>". Keys live
+  # under js.<scope> in the locale files.
+  def js_messages(scope) = t("js.#{scope}").to_json
 end

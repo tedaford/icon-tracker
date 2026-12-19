@@ -1,0 +1,16 @@
+<%# Every interface language, each named in itself, the current one marked.
+    A full page load (not Turbo), so <html lang> and the page cache follow. %>
+<nav class="language-switcher" aria-label="<%= t("layouts.language_switcher.label") %>">
+  <ul>
+    <% I18n.available_locales.each do |locale| %>
+      <li>
+        <% if locale == I18n.locale %>
+          <span aria-current="true" lang="<%= locale %>"><%= t("language_name", locale: locale) %></span>
+        <% else %>
+          <%= link_to t("language_name", locale: locale), locale_switch_url(locale),
+                lang: locale, hreflang: locale, rel: "alternate", data: { turbo: false } %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</nav>

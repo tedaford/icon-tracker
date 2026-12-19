@@ -1,0 +1,7 @@
+<%# Tells search engines about this page in each language (GET pages only). %>
+<% if request.get? %>
+  <% I18n.available_locales.each do |locale| %>
+    <link rel="alternate" hreflang="<%= locale %>" href="<%= request.base_url + locale_switch_url(locale) %>">
+  <% end %>
+  <link rel="alternate" hreflang="x-default" href="<%= request.base_url + locale_switch_url(nil) %>">
+<% end %>

@@ -19,7 +19,7 @@ deploys it with Kamal 2 from their own machine (`bin/deploy`). Ruby version:
 see `.ruby-version`.
 
 More detail: `docs/architecture.md`, `docs/security.md`,
-`docs/deployment.md`, `docs/embedding.md`.
+`docs/deployment.md`, `docs/embedding.md`, `docs/translation.md`.
 
 ## Setup
 
@@ -161,6 +161,16 @@ test/test_helpers/       session_test_helper.rb, env_test_helper.rb
    edit it, not even whitespace. Changes go in a new `v2.js`, with
    `IconsHelper` (`EMBED_SCRIPT_PATH` and `embed_script_integrity`, which
    hashes the file) and the docs updated.
+
+## Languages
+
+The interface is in English and Russian (`docs/translation.md`). Never put
+user-facing text directly in views, controllers, models, mailers or
+JavaScript: add it to both `config/locales/<area>.en.yml` and
+`<area>.ru.yml` (the Russian following the glossary in
+`docs/translation.md`) and use `t`. Show icon text with
+`icon.translated(:name)`. The public JSON stays in English
+(`render_public_json` takes a block for that reason).
 
 ## Adding things
 

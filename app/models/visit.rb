@@ -41,16 +41,15 @@ class Visit < ApplicationRecord
 
   def date_range_label
     return "" if starts_on.blank? || ends_on.blank?
+    return I18n.l(starts_on, format: :visit_day) if starts_on == ends_on
 
-    if starts_on == ends_on
-      starts_on.strftime("%B %-d, %Y")
-    elsif starts_on.year == ends_on.year && starts_on.month == ends_on.month
-      "#{starts_on.strftime("%B %-d")}–#{ends_on.strftime("%-d, %Y")}"
-    elsif starts_on.year == ends_on.year
-      "#{starts_on.strftime("%B %-d")} – #{ends_on.strftime("%B %-d, %Y")}"
-    else
-      "#{starts_on.strftime("%B %-d, %Y")} – #{ends_on.strftime("%B %-d, %Y")}"
+    shape = if starts_on.year != ends_on.year then :different_years
+    elsif starts_on.month != ends_on.month then :same_year
+    else :same_month
     end
+    I18n.t("date.visit_range.#{shape}",
+      start: I18n.l(starts_on, format: I18n.t("date.visit_range.#{shape}_start")),
+      end: I18n.l(ends_on, format: I18n.t("date.visit_range.#{shape}_end")))
   end
 
   # A label that is safe to show publicly whatever the privacy state:

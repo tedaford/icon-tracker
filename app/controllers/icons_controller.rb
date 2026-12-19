@@ -13,7 +13,7 @@ class IconsController < ApplicationController
     respond_to do |format|
       format.html
       format.json do
-        render_public_json(icons: @icons.map { |icon| IconSerializer.new(icon, urls: self).summary })
+        render_public_json { { icons: @icons.map { |icon| IconSerializer.new(icon, urls: self).summary } } }
       end
     end
   end
@@ -29,7 +29,7 @@ class IconsController < ApplicationController
         @testimony = Testimony.new(icon: @icon)
         @map_stops = IconSerializer.new(@icon, urls: self).journey.select { |stop| stop[:point] }
       end
-      format.json { render_public_json(IconSerializer.new(@icon, urls: self).detail) }
+      format.json { render_public_json { IconSerializer.new(@icon, urls: self).detail } }
     end
   end
 

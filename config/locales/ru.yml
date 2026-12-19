@@ -1,0 +1,18 @@
+# Общий текст интерфейса. См. docs/translation.md.
+ru:
+  language_name: Русский
+  date:
+    formats:
+      visit_day: "%-d %B %Y"
+    # «1–5 октября 2026», «28 сентября – 3 октября 2026»,
+    # «30 декабря 2026 – 2 января 2027».
+    visit_range:
+      same_month: "%{start}–%{end}"
+      same_month_start: "%-d"
+      same_month_end: "%-d %B %Y"
+      same_year: "%{start} – %{end}"
+      same_year_start: "%-d %B"
+      same_year_end: "%-d %B %Y"
+      different_years: "%{start} – %{end}"
+      different_years_start: "%-d %B %Y"
+      different_years_end: "%-d %B %Y"

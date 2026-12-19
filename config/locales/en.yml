@@ -1,31 +1,19 @@
-# Files in the config/locales directory are used for internationalization and
-# are automatically loaded by Rails. If you want to use locales other than
-# English, add the necessary files in this directory.
-#
-# To use the locales, use `I18n.t`:
-#
-#     I18n.t "hello"
-#
-# In views, this is aliased to just `t`:
-#
-#     <%= t("hello") %>
-#
-# To use a different locale, set it with `I18n.locale`:
-#
-#     I18n.locale = :es
-#
-# This would use the information in config/locales/es.yml.
-#
-# To learn more about the API, please read the Rails Internationalization guide
-# at https://guides.rubyonrails.org/i18n.html.
-#
-# Be aware that YAML interprets the following case-insensitive strings as
-# booleans: `true`, `false`, `on`, `off`, `yes`, `no`. Therefore, these strings
-# must be quoted to be interpreted as strings. For example:
-#
-#     en:
-#       "yes": yup
-#       enabled: "ON"
-
+# Interface text shared by every area. Each area keeps its own files
+# (config/locales/<area>.en.yml and <area>.ru.yml); see docs/translation.md.
 en:
-  hello: "Hello world"
+  language_name: English
+  date:
+    formats:
+      visit_day: "%B %-d, %Y"
+    # A visit's dates: "October 1–5, 2026", "September 28 – October 3, 2026",
+    # "December 30, 2026 – January 2, 2027". 
+    visit_range:
+      same_month: "%{start}–%{end}"
+      same_month_start: "%B %-d"
+      same_month_end: "%-d, %Y"
+      same_year: "%{start} – %{end}"
+      same_year_start: "%B %-d"
+      same_year_end: "%B %-d, %Y"
+      different_years: "%{start} – %{end}"
+      different_years_start: "%B %-d, %Y"
+      different_years_end: "%B %-d, %Y"

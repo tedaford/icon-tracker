@@ -129,6 +129,7 @@ With Resend, for example: `SMTP_ADDRESS=smtp.resend.com`, `SMTP_PORT=587`,
 | `DEPLOY_SSH_USER` | SSH user on the server. Default `root`. A non-root user must be able to run Docker. |
 | `APP_HOST_ALIASES` | Extra hostnames, comma-separated, e.g. `www.icons.example.org`. kamal-proxy gets certificates for them too, and the app redirects them to `APP_HOST`. Each needs a DNS record. |
 | `SITE_NAME` | Display name of the site. Default `Icon Tracker`. |
+| `SITE_NAME_RU` | Its name when the interface is in Russian. Default: `SITE_NAME`. Passkey and authenticator app labels always use `SITE_NAME`. |
 | `TIME_ZONE` | The site's time zone: a Rails time zone name (`bin/rails time:zones`) or IANA name, e.g. `"Eastern Time (US & Canada)"`. Default UTC. Choose the zone where most host parishes are: priests type "publish details at" times in it, and visit times are shown in it. |
 | `CONTAINER_MEMORY` | Memory limit of the app container. Default `768m`. See [Resources on a shared server](#resources-on-a-shared-server). |
 | `SOURCE_CODE_URL` | The footer's "Source code" link. Default: `bin/deploy` uses the GitHub URL of your checkout's `origin` remote. If you run a modified copy, the AGPL requires you to offer its source to your users, so keep this pointing at your modified code. |

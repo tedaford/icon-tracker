@@ -12,6 +12,7 @@ class EmbedsController < ApplicationController
   UPCOMING_LIMIT = 12
 
   allow_unauthenticated_access
+  skip_locale_cookie
   layout "embed"
 
   content_security_policy do |policy|
