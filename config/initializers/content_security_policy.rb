@@ -10,6 +10,8 @@
 # - Cloudflare Turnstile's origin is allowed for scripts and frames only
 #   when TURNSTILE_SITE_KEY is set.
 
+require_relative "../../lib/middleware/asset_cross_origin_reads"
+
 turnstile_sources = lambda do |*sources|
   -> { TurnstileVerification.site_key.present? ? [ *sources, TurnstileVerification::ORIGIN ] : sources }
 end
@@ -44,4 +46,11 @@ Rails.application.configure do
   # Subresource Integrity checks require.
   config.public_file_server.headers = (config.public_file_server.headers || {})
     .merge("access-control-allow-origin" => "*")
+
+  # The same for compiled assets where Propshaft serves them (development
+  # and test; in production they are public files covered by the line
+  # above). A sandboxed embed's map loads its modules in CORS mode.
+  if config.assets.server
+    config.middleware.insert_before ActionDispatch::Static, AssetCrossOriginReads, prefix: config.assets.prefix
+  end
 end
