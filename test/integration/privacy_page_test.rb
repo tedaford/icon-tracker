@@ -32,4 +32,9 @@ class PrivacyPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "DENY", response.headers["X-Frame-Options"]
   end
+
+  test "the footer links to the privacy page" do
+    get root_path
+    assert_select "footer a[href=?]", privacy_path, text: "Privacy"
+  end
 end

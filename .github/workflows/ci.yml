@@ -167,6 +167,7 @@ jobs:
             --env SOLID_QUEUE_IN_PUMA=true \
             --env RAILS_MAX_THREADS=3 \
             --env GEOCODING_DISABLED=true \
+          --env TIME_ZONE=America/New_York \
             icon-tracker:ci
 
       - name: Check /up and the home page

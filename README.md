@@ -163,7 +163,9 @@ commands are listed in [CONTRIBUTING.md](CONTRIBUTING.md#running-checks).
   administration (`/admin/users`).
 
 Details: [docs/architecture.md](docs/architecture.md). Threat model and
-mitigations: [docs/security.md](docs/security.md).
+mitigations: [docs/security.md](docs/security.md). For parish priests and
+helpers: [docs/guide-for-parishes.md](docs/guide-for-parishes.md). The public
+privacy notice is at `/privacy`.
 
 ## Deployment
 
@@ -177,7 +179,8 @@ Production reads every setting and secret from the environment. There is no
 `config/master.key` and no `credentials.yml.enc`.
 
 The full setup, from deploy settings to the first admin account, is in
-[docs/deployment.md](docs/deployment.md).
+[docs/deployment.md](docs/deployment.md). After each deploy, run
+[`script/smoke-check`](docs/smoke-check.md) against the live site.
 
 ## Contributing and security
 
